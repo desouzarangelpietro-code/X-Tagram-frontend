@@ -1,0 +1,21 @@
+# Dependências
+node_modules
+
+# Arquivos de build
+dist
+dist-ssr
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Arquivos de ambiente - NUNCA ENVIE SUAS CHAVES SECRETAS
+.env
+.env.local
+.env.*.local
+
+# Arquivos do Editor/SO
+.DS_Store
+Thumbs.db
