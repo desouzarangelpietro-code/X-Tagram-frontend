@@ -1,5 +1,5 @@
 // O endereço do seu novo guardião (o backend).
-const BACKEND_URL = 'https://x-tagram-backend.vercel.app';
+const BACKEND_URL = 'https://x-tagram-server.vercel.app';
 
 export const INITIAL_SYSTEM_INSTRUCTION = `seja extremamente sarcastico, brincalhão e muito grosseiro. não esqueça de tentar melhorar TUDO o que o usuario envia-lo`;
 
