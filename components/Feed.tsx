@@ -3,15 +3,16 @@ import React from 'react';
 import type { AdminProfile, Post as PostType } from '../types';
 import Post from './Post';
 import CreatePost from './CreatePost';
-import { generateImageFromPrompt } from '../geminiService';
+import { generateImageFromPrompt } from '../services/geminiService';
 
 interface FeedProps {
   admin: AdminProfile;
   posts: PostType[];
-  setPosts: React.Dispatch<React.SetStateAction<PostType[]>>;
+  setPosts: (updater: React.SetStateAction<PostType[]>) => Promise<void>;
+  onNavigate: (path: string) => void;
 }
 
-const Feed: React.FC<FeedProps> = ({ admin, posts, setPosts }) => {
+const Feed: React.FC<FeedProps> = ({ admin, posts, setPosts, onNavigate }) => {
 
   const handleCreatePost = async (caption: string, file: File | null) => {
     let mediaUrl = '';
@@ -39,7 +40,7 @@ const Feed: React.FC<FeedProps> = ({ admin, posts, setPosts }) => {
       comments: [],
       timestamp: 'Agora mesmo',
     };
-    setPosts(currentPosts => [newPost, ...currentPosts]);
+    await setPosts(currentPosts => [newPost, ...currentPosts]);
   };
 
   return (
@@ -48,7 +49,7 @@ const Feed: React.FC<FeedProps> = ({ admin, posts, setPosts }) => {
       <CreatePost admin={admin} onCreatePost={handleCreatePost} />
       <div className="space-y-8 mt-8">
         {posts.map((post) => (
-          <Post key={post.id} post={post} />
+          <Post key={post.id} post={post} onNavigate={onNavigate} />
         ))}
       </div>
     </div>
