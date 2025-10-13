@@ -4,15 +4,16 @@ const AppCode = `import React, { useState, useCallback, useEffect, useRef } from
 import LoginPage from './components/LoginPage';
 import Dashboard from './components/Dashboard';
 import CreateAccountPage from './components/CreateAccountPage';
+import ProfilePage from './components/ProfilePage';
 import { ADMIN_PROFILES, MOCK_POSTS, MOCK_CHAT_HISTORY } from './constants';
 import type { AdminProfile, Post, ChatMessage, EventLogEntry, Notification } from './types';
-import usePersistentState from './hooks/usePersistentState';
+import * as api from './services/mockApi';
 
 const LoadingScreen: React.FC = () => (
     <div className="min-h-screen flex items-center justify-center bg-transparent">
         <div className="text-center">
             <h1 className="text-6xl font-bold text-cyan-400 tracking-wider font-orbitron animate-pulse">X-Tagram</h1>
-            <p className="text-lg mt-2 text-gray-400">Inicializando sistema...</p>
+            <p className="text-lg mt-2 text-gray-400">Sincronizando com o servidor...</p>
         </div>
     </div>
 )
@@ -25,20 +26,79 @@ const App: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [authView, setAuthView] = useState<AuthView>('login');
   
-  const [profiles, setProfiles] = usePersistentState<AdminProfile[]>('xtagram_profiles', ADMIN_PROFILES);
-  const [posts, setPosts] = usePersistentState<Post[]>('xtagram_posts', MOCK_POSTS);
-  const [chatHistory, setChatHistory] = usePersistentState<{ [key: string]: ChatMessage[] }>('xtagram_chats', MOCK_CHAT_HISTORY);
-  const [eventLog, setEventLog] = usePersistentState<EventLogEntry[]>('event_log', []);
-  const [notifications, setNotifications] = usePersistentState<Notification[]>('xtagram_notifications', []);
+  const [profiles, setProfiles] = useState<AdminProfile[]>([]);
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [chatHistory, setChatHistory] = useState<{ [key: string]: ChatMessage[] }>({});
+  const [eventLog, setEventLog] = useState<EventLogEntry[]>([]);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  
+  const [location, setLocation] = useState(window.location.pathname);
+
+  // Efeito para buscar os dados iniciais do "servidor"
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const initialData = await api.getInitialData();
+        setProfiles(initialData.profiles);
+        setPosts(initialData.posts);
+        setChatHistory(initialData.chatHistory);
+        setEventLog(initialData.eventLog);
+        setNotifications(initialData.notifications);
+      } catch (error) {
+        console.error("Falha ao buscar dados do servidor:", error);
+        // Fallback para constantes em caso de erro na API
+        setProfiles(ADMIN_PROFILES);
+        setPosts(MOCK_POSTS);
+        setChatHistory(MOCK_CHAT_HISTORY);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, []);
+  
+  // Setters que atualizam o estado local e o "servidor"
+  const handleSetProfiles = useCallback(async (updater: React.SetStateAction<AdminProfile[]>) => {
+    const newProfiles = typeof updater === 'function' ? updater(profiles) : updater;
+    setProfiles(newProfiles);
+    await api.updateProfiles(newProfiles);
+  }, [profiles]);
+
+  const handleSetPosts = useCallback(async (updater: React.SetStateAction<Post[]>) => {
+    const newPosts = typeof updater === 'function' ? updater(posts) : updater;
+    setPosts(newPosts);
+    await api.updatePosts(newPosts);
+  }, [posts]);
+
+  const handleSetChatHistory = useCallback(async (updater: React.SetStateAction<{ [key: string]: ChatMessage[] }>) => {
+    const newChatHistory = typeof updater === 'function' ? updater(chatHistory) : updater;
+    setChatHistory(newChatHistory);
+    await api.updateChatHistory(newChatHistory);
+  }, [chatHistory]);
+
+  const handleSetEventLog = useCallback(async (updater: React.SetStateAction<EventLogEntry[]>) => {
+      const newLog = typeof updater === 'function' ? updater(eventLog) : updater;
+      setEventLog(newLog);
+      await api.updateEventLog(newLog);
+  }, [eventLog]);
+
+  const handleSetNotifications = useCallback(async (updater: React.SetStateAction<Notification[]>) => {
+    const newNotifications = typeof updater === 'function' ? updater(notifications) : updater;
+    setNotifications(newNotifications);
+    await api.updateNotifications(newNotifications);
+  }, [notifications]);
 
   useEffect(() => {
     loggedInAdminRef.current = loggedInAdmin;
   }, [loggedInAdmin]);
+  
+  const navigate = useCallback((path: string) => {
+    window.history.pushState({}, '', path);
+    setLocation(path);
+  }, []);
 
   useEffect(() => {
-    // Simula a verificação de sessão
-    const timer = setTimeout(() => setLoading(false), 1500);
-    
     const handleGlobalClick = (event: MouseEvent) => {
         const target = event.target as HTMLElement;
         const user = loggedInAdminRef.current?.userName || 'Sistema';
@@ -50,8 +110,6 @@ const App: React.FC = () => {
             readableAction = \\\`clicou em '\\\${target.ariaLabel}'\\\`;
         } else if (textContent) {
             readableAction = \\\`clicou em '\\\${target.tagName.toLowerCase()}: \\\${textContent}'\\\`;
-        // FIX: A propriedade 'placeholder' não existe no tipo genérico HTMLElement. Que surpresa, hein?
-        // Para impedir que seu código desmorone, adicionei uma verificação para garantir que a propriedade existe antes de tentar usá-la. De nada.
         } else if ('placeholder' in target && (target as HTMLInputElement).placeholder) {
              readableAction = \\\`clicou no campo '\\\${(target as HTMLInputElement).placeholder}'\\\`;
         } else if (target.title) {
@@ -64,16 +122,18 @@ const App: React.FC = () => {
             action: readableAction,
         };
         
-        setEventLog(prevLog => [...prevLog, newLogEntry]);
+        handleSetEventLog(prevLog => [...prevLog, newLogEntry]);
     };
     
+    const onPopState = () => setLocation(window.location.pathname);
+    window.addEventListener('popstate', onPopState);
     document.addEventListener('click', handleGlobalClick, true);
 
     return () => {
-        clearTimeout(timer);
         document.removeEventListener('click', handleGlobalClick, true);
+        window.removeEventListener('popstate', onPopState);
     };
-  }, [setEventLog]);
+  }, [handleSetEventLog]);
 
   const handleLogin = useCallback((username: string, password: string): boolean => {
     const admin = profiles.find(
@@ -81,12 +141,13 @@ const App: React.FC = () => {
     );
     if (admin) {
       setLoggedInAdmin(admin);
+      navigate('/');
       return true;
     }
     return false;
-  }, [profiles]);
+  }, [profiles, navigate]);
 
-  const handleCreateAccount = useCallback((username: string, email: string, password: string, avatar: string): string | null => {
+  const handleCreateAccount = useCallback(async (username: string, email: string, password: string, avatar: string): Promise<string | null> => {
     if (profiles.some(p => p.userName.toLowerCase() === username.toLowerCase())) {
       return 'Este nome de usuário já foi reivindicado por outra alma.';
     }
@@ -98,7 +159,7 @@ const App: React.FC = () => {
       avatar: avatar,
       isImmune: false,
     };
-    setProfiles(prevProfiles => [...prevProfiles, newAdmin]);
+    await handleSetProfiles(prevProfiles => [...prevProfiles, newAdmin]);
 
     const newNotification: Notification = {
         id: \\\`notif-\\\${Date.now()}\\\`,
@@ -106,53 +167,97 @@ const App: React.FC = () => {
         timestamp: new Date().toLocaleString('pt-BR'),
         read: false,
     };
-    setNotifications(prev => [newNotification, ...prev]);
+    await handleSetNotifications(prev => [newNotification, ...prev]);
     
     return null; // Indica sucesso
-  }, [setProfiles, profiles, setNotifications]);
+  }, [profiles, handleSetProfiles, handleSetNotifications]);
   
-  const handleToggleImmunity = useCallback((username: string) => {
-    setProfiles(prevProfiles =>
+  const handleToggleImmunity = useCallback(async (username: string) => {
+    await handleSetProfiles(prevProfiles =>
       prevProfiles.map(p =>
         p.userName.toLowerCase() === username.toLowerCase() ? { ...p, isImmune: !p.isImmune } : p
       )
     );
-  }, [setProfiles]);
+  }, [handleSetProfiles]);
 
   const handleLogout = useCallback(() => {
     setLoggedInAdmin(null);
-  }, []);
+    navigate('/');
+  }, [navigate]);
   
+  const handleResetDatabase = useCallback(async () => {
+    const resetData = await api.resetDatabase();
+    setProfiles(resetData.profiles);
+    setPosts(resetData.posts);
+    setChatHistory(resetData.chatHistory);
+    setNotifications(resetData.notifications);
+    setEventLog(resetData.eventLog);
+  }, []);
+
   const navigateToCreateAccount = () => setAuthView('createAccount');
   const navigateToLogin = () => setAuthView('login');
 
-  if (loading) {
-    return <LoadingScreen />;
-  }
-
-  if (!loggedInAdmin) {
-    if (authView === 'createAccount') {
-      return <CreateAccountPage onNavigateToLogin={navigateToLogin} onCreateAccount={handleCreateAccount} />;
+  const renderCurrentView = () => {
+    if (loading) {
+      return <LoadingScreen />;
     }
-    return <LoginPage onLogin={handleLogin} onNavigateToCreateAccount={navigateToCreateAccount} />;
-  }
 
-  return (
-    <Dashboard 
-      admin={loggedInAdmin} 
-      onLogout={handleLogout} 
-      profiles={profiles} 
-      onToggleImmunity={handleToggleImmunity}
-      setProfiles={setProfiles}
-      posts={posts}
-      setPosts={setPosts}
-      chatHistory={chatHistory}
-      setChatHistory={setChatHistory}
-      eventLog={eventLog}
-      notifications={notifications}
-      setNotifications={setNotifications}
-    />
-  );
+    if (!loggedInAdmin) {
+      if (authView === 'createAccount') {
+        return <CreateAccountPage onNavigateToLogin={navigateToLogin} onCreateAccount={handleCreateAccount} />;
+      }
+      return <LoginPage onLogin={handleLogin} onNavigateToCreateAccount={navigateToCreateAccount} />;
+    }
+    
+    const profileMatch = location.match(/^\\/profile\\/([^/]+)$/);
+    if (profileMatch) {
+      const username = profileMatch[1];
+      const profile = profiles.find(p => p.userName === username);
+      if (profile) {
+        return (
+          <div className="flex-1 p-4 md:p-8 overflow-y-auto">
+            <ProfilePage
+              profile={profile}
+              posts={posts}
+              isOwnProfile={profile.userName === loggedInAdmin.userName}
+              onNavigate={navigate}
+            />
+          </div>
+        );
+      } else {
+        return (
+          <div className="min-h-screen flex flex-col items-center justify-center text-center p-8">
+            <h1 className="text-5xl font-bold text-red-500 font-orbitron">404 - Perfil não Encontrado</h1>
+            <p className="text-gray-400 mt-2">Este usuário não existe ou foi apagado da realidade.</p>
+            <button onClick={() => navigate('/')} className="mt-6 font-semibold text-cyan-400 hover:text-cyan-300 transition-colors">
+                Retornar à sanidade
+            </button>
+          </div>
+        );
+      }
+    }
+
+    return (
+      <Dashboard
+        admin={loggedInAdmin}
+        onLogout={handleLogout}
+        profiles={profiles}
+        onToggleImmunity={handleToggleImmunity}
+        setProfiles={handleSetProfiles}
+        posts={posts}
+        setPosts={handleSetPosts}
+        chatHistory={chatHistory}
+        setChatHistory={handleSetChatHistory}
+        eventLog={eventLog}
+        notifications={notifications}
+        setNotifications={handleSetNotifications}
+        onResetDatabase={handleResetDatabase}
+        onNavigate={navigate}
+      />
+    );
+  };
+
+  return <div className="min-h-screen bg-gray-900">{renderCurrentView()}</div>;
 };
 
 export default App;
@@ -246,7 +351,8 @@ import { generateAvatarFromUsername } from '../services/geminiService';
 
 interface CreateAccountPageProps {
   onNavigateToLogin: () => void;
-  onCreateAccount: (username: string, email: string, password: string, avatar: string) => string | null;
+  // FIX: The onCreateAccount function is async, so its return type must be a Promise. How could you miss that?
+  onCreateAccount: (username: string, email: string, password: string, avatar: string) => Promise<string | null>;
 }
 
 const fileToBase64 = (file: File): Promise<string> =>
@@ -321,7 +427,8 @@ const CreateAccountPage: React.FC<CreateAccountPageProps> = ({ onNavigateToLogin
         finalAvatar = avatar || \\\`https://picsum.photos/seed/\\\${username}/100/100\\\`;
     }
     
-    const result = onCreateAccount(username, email, password, finalAvatar);
+    // FIX: You forgot to await an async function. A classic blunder. I've added 'await' so the code actually waits for the result.
+    const result = await onCreateAccount(username, email, password, finalAvatar);
 
     if (result) {
       setError(result);
@@ -455,20 +562,22 @@ interface DashboardProps {
   admin: AdminProfile;
   onLogout: () => void;
   profiles: AdminProfile[];
-  onToggleImmunity: (username: string) => void;
-  setProfiles: React.Dispatch<React.SetStateAction<AdminProfile[]>>;
+  onToggleImmunity: (username: string) => Promise<void>;
+  setProfiles: (updater: React.SetStateAction<AdminProfile[]>) => Promise<void>;
   posts: PostType[];
-  setPosts: React.Dispatch<React.SetStateAction<PostType[]>>;
+  setPosts: (updater: React.SetStateAction<PostType[]>) => Promise<void>;
   chatHistory: { [key: string]: ChatMessage[] };
-  setChatHistory: React.Dispatch<React.SetStateAction<{ [key: string]: ChatMessage[] }>>;
+  setChatHistory: (updater: React.SetStateAction<{ [key: string]: ChatMessage[] }>) => Promise<void>;
   eventLog: EventLogEntry[];
   notifications: Notification[];
-  setNotifications: React.Dispatch<React.SetStateAction<Notification[]>>;
+  setNotifications: (updater: React.SetStateAction<Notification[]>) => Promise<void>;
+  onResetDatabase: () => Promise<void>;
+  onNavigate: (path: string) => void;
 }
 
 type NavItem = 'Feed' | 'Chat' | 'Notificações' | 'Painel Admin' | 'Editor HTML';
 
-const Dashboard: React.FC<DashboardProps> = ({ admin, onLogout, profiles, onToggleImmunity, setProfiles, posts, setPosts, chatHistory, setChatHistory, eventLog, notifications, setNotifications }) => {
+const Dashboard: React.FC<DashboardProps> = ({ admin, onLogout, profiles, onToggleImmunity, setProfiles, posts, setPosts, chatHistory, setChatHistory, eventLog, notifications, setNotifications, onResetDatabase, onNavigate }) => {
   const [activeView, setActiveView] = useState<NavItem>('Feed');
   const [systemInstruction, setSystemInstruction] = useState(INITIAL_SYSTEM_INSTRUCTION);
   const isAdmin = admin.specialPower !== 'Mero Mortal';
@@ -480,19 +589,20 @@ const Dashboard: React.FC<DashboardProps> = ({ admin, onLogout, profiles, onTogg
   const renderView = () => {
     switch (activeView) {
       case 'Feed':
-        return <Feed admin={admin} posts={posts} setPosts={setPosts} />;
+        return <Feed admin={admin} posts={posts} setPosts={setPosts} onNavigate={onNavigate} />;
       case 'Chat':
         return <Chat 
                   admin={admin} 
                   allProfiles={profiles} 
                   chatHistory={chatHistory} 
                   setChatHistory={setChatHistory} 
+                  onNavigate={onNavigate}
                 />;
       case 'Notificações':
         if (canSeeNotifications) {
             return <NotificationsPage notifications={notifications} setNotifications={setNotifications} />;
         }
-        return <Feed admin={admin} posts={posts} setPosts={setPosts} />;
+        return <Feed admin={admin} posts={posts} setPosts={setPosts} onNavigate={onNavigate} />;
       case 'Painel Admin':
         if (isAdmin) {
           return <AdminPanel 
@@ -507,18 +617,19 @@ const Dashboard: React.FC<DashboardProps> = ({ admin, onLogout, profiles, onTogg
             systemInstruction={systemInstruction}
             setSystemInstruction={setSystemInstruction}
             eventLog={eventLog}
+            onResetDatabase={onResetDatabase}
           />;
         }
         // Fallback for non-admins trying to access admin panel
-        return <Feed admin={admin} posts={posts} setPosts={setPosts} />;
+        return <Feed admin={admin} posts={posts} setPosts={setPosts} onNavigate={onNavigate} />;
       case 'Editor HTML':
          if (isLevel1Admin) {
             return <HtmlEditor />;
          }
          // Fallback for non-Lvl1 trying to access editor
-         return <Feed admin={admin} posts={posts} setPosts={setPosts} />;
+         return <Feed admin={admin} posts={posts} setPosts={setPosts} onNavigate={onNavigate} />;
       default:
-        return <Feed admin={admin} posts={posts} setPosts={setPosts} />;
+        return <Feed admin={admin} posts={posts} setPosts={setPosts} onNavigate={onNavigate} />;
     }
   };
 
@@ -600,7 +711,12 @@ const Dashboard: React.FC<DashboardProps> = ({ admin, onLogout, profiles, onTogg
             </div>
         </div>
         <div className="border-t border-gray-800 pt-5">
-            <div className="flex items-center space-x-4 mb-5">
+            <div 
+              className="flex items-center space-x-4 mb-5 p-2 -mx-2 rounded-lg cursor-pointer hover:bg-gray-700/50 transition-colors"
+              onClick={() => onNavigate(\\\`/profile/\\\${admin.userName}\\\`)}
+              title="Ver seu perfil"
+              aria-label="Ver seu perfil"
+            >
                 <img src={admin.avatar} alt={admin.userName} className="w-12 h-12 rounded-full border-2 border-cyan-500" />
                 <div>
                     <p className="font-bold text-white">{admin.userName}</p>
@@ -703,10 +819,11 @@ import { generateImageFromPrompt } from '../services/geminiService';
 interface FeedProps {
   admin: AdminProfile;
   posts: PostType[];
-  setPosts: React.Dispatch<React.SetStateAction<PostType[]>>;
+  setPosts: (updater: React.SetStateAction<PostType[]>) => Promise<void>;
+  onNavigate: (path: string) => void;
 }
 
-const Feed: React.FC<FeedProps> = ({ admin, posts, setPosts }) => {
+const Feed: React.FC<FeedProps> = ({ admin, posts, setPosts, onNavigate }) => {
 
   const handleCreatePost = async (caption: string, file: File | null) => {
     let mediaUrl = '';
@@ -734,7 +851,7 @@ const Feed: React.FC<FeedProps> = ({ admin, posts, setPosts }) => {
       comments: [],
       timestamp: 'Agora mesmo',
     };
-    setPosts(currentPosts => [newPost, ...currentPosts]);
+    await setPosts(currentPosts => [newPost, ...currentPosts]);
   };
 
   return (
@@ -743,7 +860,7 @@ const Feed: React.FC<FeedProps> = ({ admin, posts, setPosts }) => {
       <CreatePost admin={admin} onCreatePost={handleCreatePost} />
       <div className="space-y-8 mt-8">
         {posts.map((post) => (
-          <Post key={post.id} post={post} />
+          <Post key={post.id} post={post} onNavigate={onNavigate} />
         ))}
       </div>
     </div>
@@ -856,17 +973,23 @@ import { HeartIcon, CommentIcon } from './icons';
 
 interface PostProps {
   post: PostType;
+  onNavigate: (path: string) => void;
 }
 
-const Post: React.FC<PostProps> = ({ post }) => {
+const Post: React.FC<PostProps> = ({ post, onNavigate }) => {
   const [liked, setLiked] = useState(false);
   
   return (
     <div className="bg-gray-800/50 border border-gray-700 rounded-2xl overflow-hidden shadow-lg shadow-black/20">
-      <div className="p-5 flex items-center space-x-4">
+      <div 
+        className="p-5 flex items-center space-x-4 group cursor-pointer"
+        onClick={() => onNavigate(\\\`/profile/\\\${post.author}\\\`)}
+        aria-label={\\\`Ver perfil de \\\${post.author}\\\`}
+        title={\\\`Ver perfil de \\\${post.author}\\\`}
+      >
         <img src={post.authorAvatar} alt={post.author} className="w-12 h-12 rounded-full" />
         <div>
-          <p className="font-bold text-white">{post.author}</p>
+          <p className="font-bold text-white group-hover:underline">{post.author}</p>
           <p className="text-xs text-gray-400">{post.timestamp}</p>
         </div>
       </div>
@@ -898,9 +1021,19 @@ const Post: React.FC<PostProps> = ({ post }) => {
       <div className="border-t border-gray-700 p-5 space-y-4">
         {post.comments.map(comment => (
           <div key={comment.id} className="flex items-start space-x-3">
-            <img src={comment.authorAvatar} alt={comment.author} className="w-8 h-8 rounded-full" />
+            <img 
+              src={comment.authorAvatar} 
+              alt={comment.author} 
+              className="w-8 h-8 rounded-full cursor-pointer" 
+              onClick={(e) => { e.stopPropagation(); onNavigate(\\\`/profile/\\\${comment.author}\\\`)}}
+            />
             <div className="bg-gray-700/50 rounded-lg p-2 px-3 text-sm">
-              <p className="font-bold text-white">{comment.author}</p>
+              <p 
+                className="font-bold text-white cursor-pointer hover:underline" 
+                onClick={(e) => { e.stopPropagation(); onNavigate(\\\`/profile/\\\${comment.author}\\\`)}}
+              >
+                {comment.author}
+              </p>
               <p className="text-gray-300">{comment.text}</p>
             </div>
           </div>
@@ -929,10 +1062,11 @@ interface ChatProps {
   admin: AdminProfile;
   allProfiles: AdminProfile[];
   chatHistory: { [key: string]: ChatMessage[] };
-  setChatHistory: React.Dispatch<React.SetStateAction<{ [key: string]: ChatMessage[] }>>;
+  setChatHistory: (updater: React.SetStateAction<{ [key: string]: ChatMessage[] }>) => Promise<void>;
+  onNavigate: (path: string) => void;
 }
 
-const Chat: React.FC<ChatProps> = ({ admin, allProfiles, chatHistory, setChatHistory }) => {
+const Chat: React.FC<ChatProps> = ({ admin, allProfiles, chatHistory, setChatHistory, onNavigate }) => {
   const otherUsers = allProfiles.filter(p => p.userName !== admin.userName);
   const [selectedChat, setSelectedChat] = useState<AdminProfile | null>(otherUsers.length > 0 ? otherUsers[0] : null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -963,7 +1097,7 @@ const Chat: React.FC<ChatProps> = ({ admin, allProfiles, chatHistory, setChatHis
     }
   }, [messages, selectedChat]);
 
-  const handleSendMessage = () => {
+  const handleSendMessage = async () => {
     if (!newMessage.trim() || !selectedChat) return;
     const msg: ChatMessage = { 
       id: \\\`chat\\\${Date.now()}\\\`, 
@@ -973,7 +1107,7 @@ const Chat: React.FC<ChatProps> = ({ admin, allProfiles, chatHistory, setChatHis
       timestamp: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) 
     };
     
-    setChatHistory(prev => {
+    await setChatHistory(prev => {
         const newHistory = { ...prev };
         const targetChat = newHistory[selectedChat.userName] || [];
         newHistory[selectedChat.userName] = [...targetChat, msg];
@@ -986,7 +1120,11 @@ const Chat: React.FC<ChatProps> = ({ admin, allProfiles, chatHistory, setChatHis
     user.userName.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  if (!selectedChat) {
+  if (!selectedChat && otherUsers.length > 0) {
+      setSelectedChat(otherUsers[0]);
+  }
+
+  if (otherUsers.length === 0) {
     return (
       <div className="flex h-[calc(100vh-8rem)] items-center justify-center bg-gray-800/50 rounded-2xl">
         <p className="text-gray-400">Não há outros usuários no sistema para conversar.</p>
@@ -1015,11 +1153,21 @@ const Chat: React.FC<ChatProps> = ({ admin, allProfiles, chatHistory, setChatHis
             <div
               key={p.userName}
               onClick={() => { setSelectedChat(p); setMobileView('chat'); }}
-              className={\\\`flex items-center space-x-4 p-4 cursor-pointer transition \\\${selectedChat.userName === p.userName ? 'bg-cyan-500/20' : 'hover:bg-gray-700/50'}\\\`}
+              className={\\\`flex items-center space-x-4 p-4 cursor-pointer transition \\\${selectedChat?.userName === p.userName ? 'bg-cyan-500/20' : 'hover:bg-gray-700/50'}\\\`}
             >
-              <img src={p.avatar} alt={p.userName} className="w-12 h-12 rounded-full" />
+              <img 
+                src={p.avatar} 
+                alt={p.userName} 
+                className="w-12 h-12 rounded-full z-10 hover:scale-110 transition-transform" 
+                onClick={(e) => { e.stopPropagation(); onNavigate(\\\`/profile/\\\${p.userName}\\\`); }}
+              />
               <div>
-                <p className="font-bold text-white">{p.userName}</p>
+                <p 
+                  className="font-bold text-white hover:underline z-10"
+                  onClick={(e) => { e.stopPropagation(); onNavigate(\\\`/profile/\\\${p.userName}\\\`); }}
+                >
+                  {p.userName}
+                </p>
                 <p className="text-sm text-gray-400">{p.specialPower}</p>
               </div>
             </div>
@@ -1031,49 +1179,51 @@ const Chat: React.FC<ChatProps> = ({ admin, allProfiles, chatHistory, setChatHis
       </div>
       
       {/* Chat Window */}
-      <div className={\\\`w-full md:w-2/3 bg-gray-800/70 md:rounded-r-2xl flex-col \\\${mobileView === 'list' && !isFullScreen ? 'hidden md:flex' : 'flex'}\\\`}>
-        <div className="p-4 border-b border-gray-700 flex items-center justify-between space-x-4">
-          <div className="flex items-center space-x-4 flex-1 min-w-0">
-             <button onClick={() => setMobileView('list')} className="md:hidden p-2 -ml-2 mr-1 rounded-full hover:bg-gray-700/50 transition-colors">
-              <ArrowLeftIcon className="w-6 h-6" />
-            </button>
-            <img src={selectedChat.avatar} alt={selectedChat.userName} className="w-12 h-12 rounded-full flex-shrink-0" />
-            <div className="min-w-0">
-              <h3 className="text-lg font-bold text-white truncate">{selectedChat.userName}</h3>
-              <p className="text-xs text-purple-400 truncate">Criptografia suficientemente forte, talvez.</p>
+      {selectedChat && (
+        <div className={\\\`w-full md:w-2/3 bg-gray-800/70 md:rounded-r-2xl flex-col \\\${mobileView === 'list' && !isFullScreen ? 'hidden md:flex' : 'flex'}\\\`}>
+            <div className="p-4 border-b border-gray-700 flex items-center justify-between space-x-4">
+            <div className="flex items-center space-x-4 flex-1 min-w-0">
+                <button onClick={() => setMobileView('list')} className="md:hidden p-2 -ml-2 mr-1 rounded-full hover:bg-gray-700/50 transition-colors">
+                <ArrowLeftIcon className="w-6 h-6" />
+                </button>
+                <img src={selectedChat.avatar} alt={selectedChat.userName} className="w-12 h-12 rounded-full flex-shrink-0" />
+                <div className="min-w-0">
+                <h3 className="text-lg font-bold text-white truncate">{selectedChat.userName}</h3>
+                <p className="text-xs text-purple-400 truncate">Criptografia suficientemente forte, talvez.</p>
+                </div>
             </div>
-          </div>
-          <button onClick={() => setIsFullScreen(!isFullScreen)} className="p-2 rounded-full hover:bg-gray-600 transition-colors flex-shrink-0">
-             {isFullScreen ? <MinimizeIcon className="w-6 h-6 text-gray-400"/> : <ExpandIcon className="w-6 h-6 text-gray-400"/>}
-          </button>
-        </div>
-        <div className="flex-1 p-6 overflow-y-auto space-y-4">
-          {messages.map(msg => (
-            <div key={msg.id} className={\\\`flex \\\${msg.sender === admin.userName ? 'justify-end' : 'justify-start'}\\\`}>
-              <div className={\\\`max-w-xs lg:max-w-md px-4 py-2 rounded-2xl \\\${msg.sender === admin.userName ? 'bg-cyan-600 text-white rounded-br-none' : 'bg-gray-700 text-gray-200 rounded-bl-none'}\\\`}>
-                <p className="break-words">{msg.text}</p>
-                <p className="text-xs opacity-60 text-right mt-1">{msg.timestamp}</p>
-              </div>
-            </div>
-          ))}
-           {isTyping && <div className="text-sm text-gray-400 italic">...{selectedChat.userName} está digitando</div>}
-        </div>
-        <div className="p-4 border-t border-gray-700">
-          <div className="relative">
-            <input 
-              type="text"
-              placeholder="Gerar ansiedade máxima..."
-              value={newMessage}
-              onChange={(e) => setNewMessage(e.target.value)}
-              onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
-              className="w-full bg-gray-900/50 border border-gray-600 rounded-full py-3 pl-5 pr-14 text-gray-200 focus:outline-none focus:ring-1 focus:ring-cyan-500"
-            />
-            <button onClick={handleSendMessage} className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-cyan-500 hover:bg-cyan-400 transition">
-              <SendIcon className="w-5 h-5 text-white"/>
+            <button onClick={() => setIsFullScreen(!isFullScreen)} className="p-2 rounded-full hover:bg-gray-600 transition-colors flex-shrink-0">
+                {isFullScreen ? <MinimizeIcon className="w-6 h-6 text-gray-400"/> : <ExpandIcon className="w-6 h-6 text-gray-400"/>}
             </button>
-          </div>
+            </div>
+            <div className="flex-1 p-6 overflow-y-auto space-y-4">
+            {messages.map(msg => (
+                <div key={msg.id} className={\\\`flex \\\${msg.sender === admin.userName ? 'justify-end' : 'justify-start'}\\\`}>
+                <div className={\\\`max-w-xs lg:max-w-md px-4 py-2 rounded-2xl \\\${msg.sender === admin.userName ? 'bg-cyan-600 text-white rounded-br-none' : 'bg-gray-700 text-gray-200 rounded-bl-none'}\\\`}>
+                    <p className="break-words">{msg.text}</p>
+                    <p className="text-xs opacity-60 text-right mt-1">{msg.timestamp}</p>
+                </div>
+                </div>
+            ))}
+            {isTyping && <div className="text-sm text-gray-400 italic">...{selectedChat.userName} está digitando</div>}
+            </div>
+            <div className="p-4 border-t border-gray-700">
+            <div className="relative">
+                <input 
+                type="text"
+                placeholder="Gerar ansiedade máxima..."
+                value={newMessage}
+                onChange={(e) => setNewMessage(e.target.value)}
+                onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
+                className="w-full bg-gray-900/50 border border-gray-600 rounded-full py-3 pl-5 pr-14 text-gray-200 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                />
+                <button onClick={handleSendMessage} className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-cyan-500 hover:bg-cyan-400 transition">
+                <SendIcon className="w-5 h-5 text-white"/>
+                </button>
+            </div>
+            </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };
@@ -1081,24 +1231,125 @@ const Chat: React.FC<ChatProps> = ({ admin, allProfiles, chatHistory, setChatHis
 export default Chat;
 `;
 
+const ProfilePageCode = `import React, { useState } from 'react';
+import type { AdminProfile, Post } from '../types';
+import { ArrowLeftIcon } from './icons';
+
+interface ProfilePageProps {
+  profile: AdminProfile;
+  posts: Post[];
+  isOwnProfile: boolean;
+  onNavigate: (path: string) => void;
+}
+
+const ProfilePage: React.FC<ProfilePageProps> = ({ profile, posts, isOwnProfile, onNavigate }) => {
+  const [isFollowing, setIsFollowing] = useState(false);
+  const userPosts = posts.filter(p => p.author === profile.userName);
+
+  // Dados mockados, porque quem tem tempo para implementar um sistema de seguidores real?
+  const followers = isFollowing ? 1338 : 1337;
+  const following = 42;
+
+  return (
+    <div className="max-w-4xl mx-auto page-transition">
+      <button onClick={() => onNavigate('/')} aria-label="Voltar para o Dashboard" className="flex items-center space-x-2 text-gray-400 hover:text-cyan-400 mb-6 transition-colors">
+        <ArrowLeftIcon className="w-5 h-5" />
+        <span>Voltar para o Dashboard</span>
+      </button>
+
+      <div className="bg-gray-800/50 border border-gray-700 rounded-2xl overflow-hidden">
+        {/* Banner */}
+        <div className="h-48 bg-cover bg-center" style={{ backgroundImage: \\\`url(https://picsum.photos/seed/\\\${profile.userName}-banner/1000/400)\\\` }}></div>
+        
+        {/* Profile Info */}
+        <div className="p-6">
+          <div className="flex items-end -mt-24">
+            <img src={profile.avatar} alt={profile.userName} className="w-32 h-32 rounded-full border-4 border-gray-800 neon-glow object-cover" />
+            <div className="flex-grow flex justify-between items-center ml-6">
+              <div>
+                <h1 className="text-3xl font-bold text-white">{profile.userName}</h1>
+                <p className="text-purple-400">{profile.specialPower}</p>
+              </div>
+              {!isOwnProfile && (
+                <button 
+                  onClick={() => setIsFollowing(!isFollowing)}
+                  className={\\\`font-bold py-2 px-6 rounded-lg transition-all transform hover:scale-105 \\\${
+                    isFollowing 
+                      ? 'bg-gray-700 text-gray-300 hover:bg-gray-600' 
+                      : 'bg-gradient-to-r from-cyan-500 to-purple-600 text-white'
+                  }\\\`}
+                >
+                  {isFollowing ? 'Seguindo' : 'Seguir'}
+                </button>
+              )}
+            </div>
+          </div>
+          
+          {/* Stats */}
+          <div className="mt-6 flex space-x-8 text-center text-gray-300">
+            <div>
+              <p className="text-2xl font-bold text-white">{userPosts.length}</p>
+              <p className="text-sm">Posts</p>
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-white">{followers}</p>
+              <p className="text-sm">Seguidores</p>
+            </div>
+             <div>
+              <p className="text-2xl font-bold text-white">{following}</p>
+              <p className="text-sm">Seguindo</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Posts Grid */}
+      <div className="mt-8">
+        <h2 className="text-2xl font-bold text-cyan-400 mb-4">Hologramas Criados</h2>
+        {userPosts.length > 0 ? (
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-4">
+            {userPosts.map(post => (
+              <div key={post.id} className="aspect-square bg-gray-800 rounded-lg overflow-hidden group relative">
+                {post.mediaType === 'image' && <img src={post.mediaUrl} alt={post.caption} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110" />}
+                {post.mediaType === 'video' && <video src={post.mediaUrl} className="w-full h-full object-cover" />}
+                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center p-4">
+                  <p className="text-white text-center text-sm">{post.caption}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-16 bg-gray-800/50 border border-gray-700 rounded-2xl">
+            <p className="text-gray-400">{profile.userName} ainda não poluiu o feed com suas criações.</p>
+            <p className="text-xs text-gray-600 mt-2">Um vazio existencial... ou apenas preguiça.</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default ProfilePage;
+`;
+
 const AdminPanelCode = `import React, { useState, useEffect } from 'react';
 import type { AdminProfile, Post, ChatMessage, EventLogEntry } from '../types';
 import Chatbot from './Chatbot';
-import { ADMIN_PROFILES, MOCK_POSTS, MOCK_CHAT_HISTORY } from '../constants';
 import CodeViewer from './CodeViewer';
 
 interface AdminPanelProps {
   admin: AdminProfile;
   profiles: AdminProfile[];
-  onToggleImmunity: (username: string) => void;
-  setProfiles: React.Dispatch<React.SetStateAction<AdminProfile[]>>;
+  onToggleImmunity: (username: string) => Promise<void>;
+  setProfiles: (updater: React.SetStateAction<AdminProfile[]>) => Promise<void>;
   posts: Post[];
-  setPosts: React.Dispatch<React.SetStateAction<Post[]>>;
+  setPosts: (updater: React.SetStateAction<Post[]>) => Promise<void>;
   chatHistory: { [key: string]: ChatMessage[] };
-  setChatHistory: React.Dispatch<React.SetStateAction<{ [key: string]: ChatMessage[] }>>;
+  setChatHistory: (updater: React.SetStateAction<{ [key: string]: ChatMessage[] }>) => Promise<void>;
   systemInstruction: string;
   setSystemInstruction: React.Dispatch<React.SetStateAction<string>>;
   eventLog: EventLogEntry[];
+  onResetDatabase: () => Promise<void>;
 }
 
 const AdminFunctionCard: React.FC<{ title: string; description: string; command: string; children: React.ReactNode }> = ({ title, description, command, children }) => (
@@ -1114,9 +1365,9 @@ const DatabaseViewer: React.FC<{
   profiles: AdminProfile[];
   posts: Post[];
   chatHistory: { [key: string]: ChatMessage[] };
-  setProfiles: React.Dispatch<React.SetStateAction<AdminProfile[]>>;
-  setPosts: React.Dispatch<React.SetStateAction<Post[]>>;
-  setChatHistory: React.Dispatch<React.SetStateAction<{ [key: string]: ChatMessage[] }>>;
+  setProfiles: (updater: React.SetStateAction<AdminProfile[]>) => Promise<void>;
+  setPosts: (updater: React.SetStateAction<Post[]>) => Promise<void>;
+  setChatHistory: (updater: React.SetStateAction<{ [key: string]: ChatMessage[] }>) => Promise<void>;
 }> = ({ profiles, posts, chatHistory, setProfiles, setPosts, setChatHistory }) => {
     const [isEditing, setIsEditing] = useState(false);
     const [profilesJson, setProfilesJson] = useState(() => JSON.stringify(profiles, null, 2));
@@ -1131,15 +1382,15 @@ const DatabaseViewer: React.FC<{
         }
     }, [profiles, posts, chatHistory, isEditing]);
 
-    const handleSave = () => {
+    const handleSave = async () => {
         try {
             const parsedProfiles = JSON.parse(profilesJson);
             const parsedPosts = JSON.parse(postsJson);
             const parsedChats = JSON.parse(chatsJson);
             
-            setProfiles(parsedProfiles);
-            setPosts(parsedPosts);
-            setChatHistory(parsedChats);
+            await setProfiles(parsedProfiles);
+            await setPosts(parsedPosts);
+            await setChatHistory(parsedChats);
             
             setIsEditing(false);
             alert("Sucesso: O banco de dados foi reescrito à sua imagem.");
@@ -1217,7 +1468,7 @@ const EventLogViewer: React.FC<{ eventLog: EventLogEntry[] }> = ({ eventLog }) =
     </div>
 );
 
-const AdminPanel: React.FC<AdminPanelProps> = ({ admin, profiles, onToggleImmunity, setProfiles, posts, setPosts, chatHistory, setChatHistory, systemInstruction, setSystemInstruction, eventLog }) => {
+const AdminPanel: React.FC<AdminPanelProps> = ({ admin, profiles, onToggleImmunity, setProfiles, posts, setPosts, chatHistory, setChatHistory, systemInstruction, setSystemInstruction, eventLog, onResetDatabase }) => {
   const [targetUser, setTargetUser] = useState('');
   const [immunityTarget, setImmunityTarget] = useState('');
   const [showDatabase, setShowDatabase] = useState(false);
@@ -1293,29 +1544,28 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ admin, profiles, onToggleImmuni
     alert(\\\`Comando executado: \\\${command}\\n\\n-- DADOS DO USUÁRIO ADQUIRIDOS --\\n\\nNome de Usuário: \\\${targetProfile.userName}\\nSenha: \\\${password}\\n\\nUse esta informação com a devida falta de discrição.\\\`);
   };
 
-  const handleToggleImmunity = () => {
+  const handleToggleImmunity = async () => {
     if (!immunityTarget) {
       alert("Usuário alvo obrigatório.");
       return;
     }
-    if (!profiles.some(p => p.userName.toLowerCase() === immunityTarget.toLowerCase())) {
+    const targetExists = profiles.some(p => p.userName.toLowerCase() === immunityTarget.toLowerCase());
+    if (!targetExists) {
       alert("Usuário não encontrado no sistema. Verifique o nome de usuário.");
       return;
     }
-    onToggleImmunity(immunityTarget);
-    const targetProfile = profiles.find(p => p.userName.toLowerCase() === immunityTarget.toLowerCase());
-    alert(\\\`Imunidade Divina para \\\${immunityTarget} foi \\\${!targetProfile?.isImmune ? 'CONCEDIDA' : 'REVOGADA'}.\\\`);
+    const targetProfileBefore = profiles.find(p => p.userName.toLowerCase() === immunityTarget.toLowerCase());
+    await onToggleImmunity(immunityTarget);
+    alert(\\\`Imunidade Divina para \\\${immunityTarget} foi \\\${!targetProfileBefore?.isImmune ? 'CONCEDIDA' : 'REVOGADA'}.\\\`);
     setImmunityTarget('');
   };
 
-  const handleResetDatabase = () => {
+  const handleResetDatabase = async () => {
     const confirmation = window.confirm(
       "Você tem certeza? Esta ação é irreversível e irá restaurar TODOS os perfis, posts e históricos de chat para o estado original de fábrica. O universo será reiniciado."
     );
     if (confirmation) {
-      setProfiles(ADMIN_PROFILES);
-      setPosts(MOCK_POSTS);
-      setChatHistory(MOCK_CHAT_HISTORY);
+      await onResetDatabase();
       alert("Realidade restaurada para os padrões de fábrica. Bem-vindo ao Dia Zero.");
     }
   };
@@ -1584,24 +1834,24 @@ import type { Notification } from '../types';
 
 interface NotificationsProps {
   notifications: Notification[];
-  setNotifications: React.Dispatch<React.SetStateAction<Notification[]>>;
+  setNotifications: (updater: React.SetStateAction<Notification[]>) => Promise<void>;
 }
 
 const NotificationsPage: React.FC<NotificationsProps> = ({ notifications, setNotifications }) => {
   const unreadCount = notifications.filter(n => !n.read).length;
 
-  const handleMarkAsRead = (id: string) => {
-    setNotifications(prev =>
+  const handleMarkAsRead = async (id: string) => {
+    await setNotifications(prev =>
       prev.map(n => (n.id === id ? { ...n, read: true } : n))
     );
   };
 
-  const handleMarkAllAsRead = () => {
-    setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+  const handleMarkAllAsRead = async () => {
+    await setNotifications(prev => prev.map(n => ({ ...n, read: true })));
   };
   
-  const handleClearRead = () => {
-    setNotifications(prev => prev.filter(n => !n.read));
+  const handleClearRead = async () => {
+    await setNotifications(prev => prev.filter(n => !n.read));
   };
 
   return (
@@ -2175,6 +2425,7 @@ export const COMPONENT_CODE: { [key: string]: string } = {
   'LoginPage.tsx': LoginPageCode,
   'CreateAccountPage.tsx': CreateAccountPageCode,
   'Dashboard.tsx': DashboardCode,
+  'ProfilePage.tsx': ProfilePageCode,
   'Notifications.tsx': NotificationsCode,
   'Feed.tsx': FeedCode,
   'CreatePost.tsx': CreatePostCode,
