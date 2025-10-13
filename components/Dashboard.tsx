@@ -1,5 +1,4 @@
 
-
 import React, { useState } from 'react';
 import type { AdminProfile, Post as PostType, ChatMessage, EventLogEntry, Notification } from '../types';
 import { HomeIcon, ChatIcon, ShieldIcon, LogoutIcon, CodeIcon, BellIcon } from './icons';
@@ -7,31 +6,33 @@ import Feed from './Feed';
 import AdminPanel from './AdminPanel';
 import Chat from './Chat';
 import HtmlEditor from './HtmlEditor';
-import { INITIAL_SYSTEM_INSTRUCTION } from '../geminiService';
+import { INITIAL_SYSTEM_INSTRUCTION } from '../services/geminiService';
 import NotificationsPage from './Notifications';
 
 interface DashboardProps {
   admin: AdminProfile;
   onLogout: () => void;
   profiles: AdminProfile[];
-  onToggleImmunity: (username: string) => void;
-  setProfiles: React.Dispatch<React.SetStateAction<AdminProfile[]>>;
+  // FIX: The function passed from App.tsx is async, so this prop must be typed to return a Promise. Pay attention next time.
+  onToggleImmunity: (username: string) => Promise<void>;
+  setProfiles: (updater: React.SetStateAction<AdminProfile[]>) => Promise<void>;
   posts: PostType[];
-  setPosts: React.Dispatch<React.SetStateAction<PostType[]>>;
+  setPosts: (updater: React.SetStateAction<PostType[]>) => Promise<void>;
   chatHistory: { [key: string]: ChatMessage[] };
-  setChatHistory: React.Dispatch<React.SetStateAction<{ [key: string]: ChatMessage[] }>>;
+  setChatHistory: (updater: React.SetStateAction<{ [key: string]: ChatMessage[] }>) => Promise<void>;
   eventLog: EventLogEntry[];
   notifications: Notification[];
-  setNotifications: React.Dispatch<React.SetStateAction<Notification[]>>;
+  setNotifications: (updater: React.SetStateAction<Notification[]>) => Promise<void>;
+  onResetDatabase: () => Promise<void>;
 }
 
 type NavItem = 'Feed' | 'Chat' | 'Notificações' | 'Painel Admin' | 'Editor HTML';
 
-const Dashboard: React.FC<DashboardProps> = ({ admin, onLogout, profiles, onToggleImmunity, setProfiles, posts, setPosts, chatHistory, setChatHistory, eventLog, notifications, setNotifications }) => {
+const Dashboard: React.FC<DashboardProps> = ({ admin, onLogout, profiles, onToggleImmunity, setProfiles, posts, setPosts, chatHistory, setChatHistory, eventLog, notifications, setNotifications, onResetDatabase }) => {
   const [activeView, setActiveView] = useState<NavItem>('Feed');
   const [systemInstruction, setSystemInstruction] = useState(INITIAL_SYSTEM_INSTRUCTION);
   const isAdmin = admin.specialPower !== 'Mero Mortal';
-  const isLevel1Admin = admin.specialPower === 'Mestre dos Fantoches Nível 1';
+  const isLevel1Admin = admin.specialPower === 'Mestre dos Fantoches Nível 1' || admin.specialPower === 'GODNESS';
   const isLevel2Admin = admin.specialPower === 'Mestre dos Fantoches Nível 2';
   const canSeeNotifications = isLevel1Admin || isLevel2Admin;
   const unreadNotificationsCount = notifications.filter(n => !n.read).length;
@@ -66,6 +67,7 @@ const Dashboard: React.FC<DashboardProps> = ({ admin, onLogout, profiles, onTogg
             systemInstruction={systemInstruction}
             setSystemInstruction={setSystemInstruction}
             eventLog={eventLog}
+            onResetDatabase={onResetDatabase}
           />;
         }
         // Fallback for non-admins trying to access admin panel
