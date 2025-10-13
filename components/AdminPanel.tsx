@@ -2,21 +2,21 @@
 import React, { useState, useEffect } from 'react';
 import type { AdminProfile, Post, ChatMessage, EventLogEntry } from '../types';
 import Chatbot from './Chatbot';
-import { ADMIN_PROFILES, MOCK_POSTS, MOCK_CHAT_HISTORY } from '../constants';
 import CodeViewer from './CodeViewer';
 
 interface AdminPanelProps {
   admin: AdminProfile;
   profiles: AdminProfile[];
-  onToggleImmunity: (username: string) => void;
-  setProfiles: React.Dispatch<React.SetStateAction<AdminProfile[]>>;
+  onToggleImmunity: (username: string) => Promise<void>;
+  setProfiles: (updater: React.SetStateAction<AdminProfile[]>) => Promise<void>;
   posts: Post[];
-  setPosts: React.Dispatch<React.SetStateAction<Post[]>>;
+  setPosts: (updater: React.SetStateAction<Post[]>) => Promise<void>;
   chatHistory: { [key: string]: ChatMessage[] };
-  setChatHistory: React.Dispatch<React.SetStateAction<{ [key: string]: ChatMessage[] }>>;
+  setChatHistory: (updater: React.SetStateAction<{ [key: string]: ChatMessage[] }>) => Promise<void>;
   systemInstruction: string;
   setSystemInstruction: React.Dispatch<React.SetStateAction<string>>;
   eventLog: EventLogEntry[];
+  onResetDatabase: () => Promise<void>;
 }
 
 const AdminFunctionCard: React.FC<{ title: string; description: string; command: string; children: React.ReactNode }> = ({ title, description, command, children }) => (
@@ -32,9 +32,9 @@ const DatabaseViewer: React.FC<{
   profiles: AdminProfile[];
   posts: Post[];
   chatHistory: { [key: string]: ChatMessage[] };
-  setProfiles: React.Dispatch<React.SetStateAction<AdminProfile[]>>;
-  setPosts: React.Dispatch<React.SetStateAction<Post[]>>;
-  setChatHistory: React.Dispatch<React.SetStateAction<{ [key: string]: ChatMessage[] }>>;
+  setProfiles: (updater: React.SetStateAction<AdminProfile[]>) => Promise<void>;
+  setPosts: (updater: React.SetStateAction<Post[]>) => Promise<void>;
+  setChatHistory: (updater: React.SetStateAction<{ [key: string]: ChatMessage[] }>) => Promise<void>;
 }> = ({ profiles, posts, chatHistory, setProfiles, setPosts, setChatHistory }) => {
     const [isEditing, setIsEditing] = useState(false);
     const [profilesJson, setProfilesJson] = useState(() => JSON.stringify(profiles, null, 2));
@@ -49,15 +49,15 @@ const DatabaseViewer: React.FC<{
         }
     }, [profiles, posts, chatHistory, isEditing]);
 
-    const handleSave = () => {
+    const handleSave = async () => {
         try {
             const parsedProfiles = JSON.parse(profilesJson);
             const parsedPosts = JSON.parse(postsJson);
             const parsedChats = JSON.parse(chatsJson);
             
-            setProfiles(parsedProfiles);
-            setPosts(parsedPosts);
-            setChatHistory(parsedChats);
+            await setProfiles(parsedProfiles);
+            await setPosts(parsedPosts);
+            await setChatHistory(parsedChats);
             
             setIsEditing(false);
             alert("Sucesso: O banco de dados foi reescrito à sua imagem.");
@@ -135,7 +135,7 @@ const EventLogViewer: React.FC<{ eventLog: EventLogEntry[] }> = ({ eventLog }) =
     </div>
 );
 
-const AdminPanel: React.FC<AdminPanelProps> = ({ admin, profiles, onToggleImmunity, setProfiles, posts, setPosts, chatHistory, setChatHistory, systemInstruction, setSystemInstruction, eventLog }) => {
+const AdminPanel: React.FC<AdminPanelProps> = ({ admin, profiles, onToggleImmunity, setProfiles, posts, setPosts, chatHistory, setChatHistory, systemInstruction, setSystemInstruction, eventLog, onResetDatabase }) => {
   const [targetUser, setTargetUser] = useState('');
   const [immunityTarget, setImmunityTarget] = useState('');
   const [showDatabase, setShowDatabase] = useState(false);
@@ -143,7 +143,7 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ admin, profiles, onToggleImmuni
   const [showEventLog, setShowEventLog] = useState(false);
   const [localSystemInstruction, setLocalSystemInstruction] = useState(systemInstruction);
   
-  const isLevel1Admin = admin.specialPower === 'Mestre dos Fantoches Nível 1';
+  const isLevel1Admin = admin.specialPower === 'Mestre dos Fantoches Nível 1' || admin.specialPower === 'GODNESS';
   const adminUsernames = ['pietroadmin', 'henriqueadmin2', 'loloadmin3'];
 
   useEffect(() => {
@@ -211,29 +211,28 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ admin, profiles, onToggleImmuni
     alert(`Comando executado: ${command}\n\n-- DADOS DO USUÁRIO ADQUIRIDOS --\n\nNome de Usuário: ${targetProfile.userName}\nSenha: ${password}\n\nUse esta informação com a devida falta de discrição.`);
   };
 
-  const handleToggleImmunity = () => {
+  const handleToggleImmunity = async () => {
     if (!immunityTarget) {
       alert("Usuário alvo obrigatório.");
       return;
     }
-    if (!profiles.some(p => p.userName.toLowerCase() === immunityTarget.toLowerCase())) {
+    const targetExists = profiles.some(p => p.userName.toLowerCase() === immunityTarget.toLowerCase());
+    if (!targetExists) {
       alert("Usuário não encontrado no sistema. Verifique o nome de usuário.");
       return;
     }
-    onToggleImmunity(immunityTarget);
-    const targetProfile = profiles.find(p => p.userName.toLowerCase() === immunityTarget.toLowerCase());
-    alert(`Imunidade Divina para ${immunityTarget} foi ${!targetProfile?.isImmune ? 'CONCEDIDA' : 'REVOGADA'}.`);
+    const targetProfileBefore = profiles.find(p => p.userName.toLowerCase() === immunityTarget.toLowerCase());
+    await onToggleImmunity(immunityTarget);
+    alert(`Imunidade Divina para ${immunityTarget} foi ${!targetProfileBefore?.isImmune ? 'CONCEDIDA' : 'REVOGADA'}.`);
     setImmunityTarget('');
   };
 
-  const handleResetDatabase = () => {
+  const handleResetDatabase = async () => {
     const confirmation = window.confirm(
       "Você tem certeza? Esta ação é irreversível e irá restaurar TODOS os perfis, posts e históricos de chat para o estado original de fábrica. O universo será reiniciado."
     );
     if (confirmation) {
-      setProfiles(ADMIN_PROFILES);
-      setPosts(MOCK_POSTS);
-      setChatHistory(MOCK_CHAT_HISTORY);
+      await onResetDatabase();
       alert("Realidade restaurada para os padrões de fábrica. Bem-vindo ao Dia Zero.");
     }
   };
