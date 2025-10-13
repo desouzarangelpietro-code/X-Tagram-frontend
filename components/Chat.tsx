@@ -1,5 +1,4 @@
 
-
 import React, { useState, useEffect } from 'react';
 import type { AdminProfile, ChatMessage } from '../types';
 import { SendIcon, ExpandIcon, MinimizeIcon, ArrowLeftIcon } from './icons';
@@ -8,10 +7,11 @@ interface ChatProps {
   admin: AdminProfile;
   allProfiles: AdminProfile[];
   chatHistory: { [key: string]: ChatMessage[] };
-  setChatHistory: React.Dispatch<React.SetStateAction<{ [key: string]: ChatMessage[] }>>;
+  setChatHistory: (updater: React.SetStateAction<{ [key: string]: ChatMessage[] }>) => Promise<void>;
+  onNavigate: (path: string) => void;
 }
 
-const Chat: React.FC<ChatProps> = ({ admin, allProfiles, chatHistory, setChatHistory }) => {
+const Chat: React.FC<ChatProps> = ({ admin, allProfiles, chatHistory, setChatHistory, onNavigate }) => {
   const otherUsers = allProfiles.filter(p => p.userName !== admin.userName);
   const [selectedChat, setSelectedChat] = useState<AdminProfile | null>(otherUsers.length > 0 ? otherUsers[0] : null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -42,7 +42,7 @@ const Chat: React.FC<ChatProps> = ({ admin, allProfiles, chatHistory, setChatHis
     }
   }, [messages, selectedChat]);
 
-  const handleSendMessage = () => {
+  const handleSendMessage = async () => {
     if (!newMessage.trim() || !selectedChat) return;
     const msg: ChatMessage = { 
       id: `chat${Date.now()}`, 
@@ -52,7 +52,7 @@ const Chat: React.FC<ChatProps> = ({ admin, allProfiles, chatHistory, setChatHis
       timestamp: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) 
     };
     
-    setChatHistory(prev => {
+    await setChatHistory(prev => {
         const newHistory = { ...prev };
         const targetChat = newHistory[selectedChat.userName] || [];
         newHistory[selectedChat.userName] = [...targetChat, msg];
@@ -65,7 +65,11 @@ const Chat: React.FC<ChatProps> = ({ admin, allProfiles, chatHistory, setChatHis
     user.userName.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  if (!selectedChat) {
+  if (!selectedChat && otherUsers.length > 0) {
+      setSelectedChat(otherUsers[0]);
+  }
+
+  if (otherUsers.length === 0) {
     return (
       <div className="flex h-[calc(100vh-8rem)] items-center justify-center bg-gray-800/50 rounded-2xl">
         <p className="text-gray-400">Não há outros usuários no sistema para conversar.</p>
@@ -94,11 +98,21 @@ const Chat: React.FC<ChatProps> = ({ admin, allProfiles, chatHistory, setChatHis
             <div
               key={p.userName}
               onClick={() => { setSelectedChat(p); setMobileView('chat'); }}
-              className={`flex items-center space-x-4 p-4 cursor-pointer transition ${selectedChat.userName === p.userName ? 'bg-cyan-500/20' : 'hover:bg-gray-700/50'}`}
+              className={`flex items-center space-x-4 p-4 cursor-pointer transition ${selectedChat?.userName === p.userName ? 'bg-cyan-500/20' : 'hover:bg-gray-700/50'}`}
             >
-              <img src={p.avatar} alt={p.userName} className="w-12 h-12 rounded-full" />
+              <img 
+                src={p.avatar} 
+                alt={p.userName} 
+                className="w-12 h-12 rounded-full z-10 hover:scale-110 transition-transform" 
+                onClick={(e) => { e.stopPropagation(); onNavigate(`/profile/${p.userName}`); }}
+              />
               <div>
-                <p className="font-bold text-white">{p.userName}</p>
+                <p 
+                  className="font-bold text-white hover:underline z-10"
+                  onClick={(e) => { e.stopPropagation(); onNavigate(`/profile/${p.userName}`); }}
+                >
+                  {p.userName}
+                </p>
                 <p className="text-sm text-gray-400">{p.specialPower}</p>
               </div>
             </div>
@@ -110,49 +124,51 @@ const Chat: React.FC<ChatProps> = ({ admin, allProfiles, chatHistory, setChatHis
       </div>
       
       {/* Chat Window */}
-      <div className={`w-full md:w-2/3 bg-gray-800/70 md:rounded-r-2xl flex-col ${mobileView === 'list' && !isFullScreen ? 'hidden md:flex' : 'flex'}`}>
-        <div className="p-4 border-b border-gray-700 flex items-center justify-between space-x-4">
-          <div className="flex items-center space-x-4 flex-1 min-w-0">
-             <button onClick={() => setMobileView('list')} className="md:hidden p-2 -ml-2 mr-1 rounded-full hover:bg-gray-700/50 transition-colors">
-              <ArrowLeftIcon className="w-6 h-6" />
-            </button>
-            <img src={selectedChat.avatar} alt={selectedChat.userName} className="w-12 h-12 rounded-full flex-shrink-0" />
-            <div className="min-w-0">
-              <h3 className="text-lg font-bold text-white truncate">{selectedChat.userName}</h3>
-              <p className="text-xs text-purple-400 truncate">Criptografia suficientemente forte, talvez.</p>
+      {selectedChat && (
+        <div className={`w-full md:w-2/3 bg-gray-800/70 md:rounded-r-2xl flex-col ${mobileView === 'list' && !isFullScreen ? 'hidden md:flex' : 'flex'}`}>
+            <div className="p-4 border-b border-gray-700 flex items-center justify-between space-x-4">
+            <div className="flex items-center space-x-4 flex-1 min-w-0">
+                <button onClick={() => setMobileView('list')} className="md:hidden p-2 -ml-2 mr-1 rounded-full hover:bg-gray-700/50 transition-colors">
+                <ArrowLeftIcon className="w-6 h-6" />
+                </button>
+                <img src={selectedChat.avatar} alt={selectedChat.userName} className="w-12 h-12 rounded-full flex-shrink-0" />
+                <div className="min-w-0">
+                <h3 className="text-lg font-bold text-white truncate">{selectedChat.userName}</h3>
+                <p className="text-xs text-purple-400 truncate">Criptografia suficientemente forte, talvez.</p>
+                </div>
             </div>
-          </div>
-          <button onClick={() => setIsFullScreen(!isFullScreen)} className="p-2 rounded-full hover:bg-gray-600 transition-colors flex-shrink-0">
-             {isFullScreen ? <MinimizeIcon className="w-6 h-6 text-gray-400"/> : <ExpandIcon className="w-6 h-6 text-gray-400"/>}
-          </button>
-        </div>
-        <div className="flex-1 p-6 overflow-y-auto space-y-4">
-          {messages.map(msg => (
-            <div key={msg.id} className={`flex ${msg.sender === admin.userName ? 'justify-end' : 'justify-start'}`}>
-              <div className={`max-w-xs lg:max-w-md px-4 py-2 rounded-2xl ${msg.sender === admin.userName ? 'bg-cyan-600 text-white rounded-br-none' : 'bg-gray-700 text-gray-200 rounded-bl-none'}`}>
-                <p className="break-words">{msg.text}</p>
-                <p className="text-xs opacity-60 text-right mt-1">{msg.timestamp}</p>
-              </div>
-            </div>
-          ))}
-           {isTyping && <div className="text-sm text-gray-400 italic">...{selectedChat.userName} está digitando</div>}
-        </div>
-        <div className="p-4 border-t border-gray-700">
-          <div className="relative">
-            <input 
-              type="text"
-              placeholder="Gerar ansiedade máxima..."
-              value={newMessage}
-              onChange={(e) => setNewMessage(e.target.value)}
-              onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
-              className="w-full bg-gray-900/50 border border-gray-600 rounded-full py-3 pl-5 pr-14 text-gray-200 focus:outline-none focus:ring-1 focus:ring-cyan-500"
-            />
-            <button onClick={handleSendMessage} className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-cyan-500 hover:bg-cyan-400 transition">
-              <SendIcon className="w-5 h-5 text-white"/>
+            <button onClick={() => setIsFullScreen(!isFullScreen)} className="p-2 rounded-full hover:bg-gray-600 transition-colors flex-shrink-0">
+                {isFullScreen ? <MinimizeIcon className="w-6 h-6 text-gray-400"/> : <ExpandIcon className="w-6 h-6 text-gray-400"/>}
             </button>
-          </div>
+            </div>
+            <div className="flex-1 p-6 overflow-y-auto space-y-4">
+            {messages.map(msg => (
+                <div key={msg.id} className={`flex ${msg.sender === admin.userName ? 'justify-end' : 'justify-start'}`}>
+                <div className={`max-w-xs lg:max-w-md px-4 py-2 rounded-2xl ${msg.sender === admin.userName ? 'bg-cyan-600 text-white rounded-br-none' : 'bg-gray-700 text-gray-200 rounded-bl-none'}`}>
+                    <p className="break-words">{msg.text}</p>
+                    <p className="text-xs opacity-60 text-right mt-1">{msg.timestamp}</p>
+                </div>
+                </div>
+            ))}
+            {isTyping && <div className="text-sm text-gray-400 italic">...{selectedChat.userName} está digitando</div>}
+            </div>
+            <div className="p-4 border-t border-gray-700">
+            <div className="relative">
+                <input 
+                type="text"
+                placeholder="Gerar ansiedade máxima..."
+                value={newMessage}
+                onChange={(e) => setNewMessage(e.target.value)}
+                onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
+                className="w-full bg-gray-900/50 border border-gray-600 rounded-full py-3 pl-5 pr-14 text-gray-200 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                />
+                <button onClick={handleSendMessage} className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-cyan-500 hover:bg-cyan-400 transition">
+                <SendIcon className="w-5 h-5 text-white"/>
+                </button>
+            </div>
+            </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };
