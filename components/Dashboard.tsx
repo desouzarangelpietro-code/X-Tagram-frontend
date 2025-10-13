@@ -13,7 +13,6 @@ interface DashboardProps {
   admin: AdminProfile;
   onLogout: () => void;
   profiles: AdminProfile[];
-  // FIX: The function passed from App.tsx is async, so this prop must be typed to return a Promise. Pay attention next time.
   onToggleImmunity: (username: string) => Promise<void>;
   setProfiles: (updater: React.SetStateAction<AdminProfile[]>) => Promise<void>;
   posts: PostType[];
@@ -24,11 +23,12 @@ interface DashboardProps {
   notifications: Notification[];
   setNotifications: (updater: React.SetStateAction<Notification[]>) => Promise<void>;
   onResetDatabase: () => Promise<void>;
+  onNavigate: (path: string) => void;
 }
 
 type NavItem = 'Feed' | 'Chat' | 'Notificações' | 'Painel Admin' | 'Editor HTML';
 
-const Dashboard: React.FC<DashboardProps> = ({ admin, onLogout, profiles, onToggleImmunity, setProfiles, posts, setPosts, chatHistory, setChatHistory, eventLog, notifications, setNotifications, onResetDatabase }) => {
+const Dashboard: React.FC<DashboardProps> = ({ admin, onLogout, profiles, onToggleImmunity, setProfiles, posts, setPosts, chatHistory, setChatHistory, eventLog, notifications, setNotifications, onResetDatabase, onNavigate }) => {
   const [activeView, setActiveView] = useState<NavItem>('Feed');
   const [systemInstruction, setSystemInstruction] = useState(INITIAL_SYSTEM_INSTRUCTION);
   const isAdmin = admin.specialPower !== 'Mero Mortal';
@@ -40,19 +40,20 @@ const Dashboard: React.FC<DashboardProps> = ({ admin, onLogout, profiles, onTogg
   const renderView = () => {
     switch (activeView) {
       case 'Feed':
-        return <Feed admin={admin} posts={posts} setPosts={setPosts} />;
+        return <Feed admin={admin} posts={posts} setPosts={setPosts} onNavigate={onNavigate} />;
       case 'Chat':
         return <Chat 
                   admin={admin} 
                   allProfiles={profiles} 
                   chatHistory={chatHistory} 
                   setChatHistory={setChatHistory} 
+                  onNavigate={onNavigate}
                 />;
       case 'Notificações':
         if (canSeeNotifications) {
             return <NotificationsPage notifications={notifications} setNotifications={setNotifications} />;
         }
-        return <Feed admin={admin} posts={posts} setPosts={setPosts} />;
+        return <Feed admin={admin} posts={posts} setPosts={setPosts} onNavigate={onNavigate} />;
       case 'Painel Admin':
         if (isAdmin) {
           return <AdminPanel 
@@ -71,15 +72,15 @@ const Dashboard: React.FC<DashboardProps> = ({ admin, onLogout, profiles, onTogg
           />;
         }
         // Fallback for non-admins trying to access admin panel
-        return <Feed admin={admin} posts={posts} setPosts={setPosts} />;
+        return <Feed admin={admin} posts={posts} setPosts={setPosts} onNavigate={onNavigate} />;
       case 'Editor HTML':
          if (isLevel1Admin) {
             return <HtmlEditor />;
          }
          // Fallback for non-Lvl1 trying to access editor
-         return <Feed admin={admin} posts={posts} setPosts={setPosts} />;
+         return <Feed admin={admin} posts={posts} setPosts={setPosts} onNavigate={onNavigate} />;
       default:
-        return <Feed admin={admin} posts={posts} setPosts={setPosts} />;
+        return <Feed admin={admin} posts={posts} setPosts={setPosts} onNavigate={onNavigate} />;
     }
   };
 
@@ -161,7 +162,12 @@ const Dashboard: React.FC<DashboardProps> = ({ admin, onLogout, profiles, onTogg
             </div>
         </div>
         <div className="border-t border-gray-800 pt-5">
-            <div className="flex items-center space-x-4 mb-5">
+            <div 
+              className="flex items-center space-x-4 mb-5 p-2 -mx-2 rounded-lg cursor-pointer hover:bg-gray-700/50 transition-colors"
+              onClick={() => onNavigate(`/profile/${admin.userName}`)}
+              title="Ver seu perfil"
+              aria-label="Ver seu perfil"
+            >
                 <img src={admin.avatar} alt={admin.userName} className="w-12 h-12 rounded-full border-2 border-cyan-500" />
                 <div>
                     <p className="font-bold text-white">{admin.userName}</p>
