@@ -1,4 +1,5 @@
 
+
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import LoginPage from './components/LoginPage';
 import Dashboard from './components/Dashboard';
@@ -6,13 +7,12 @@ import CreateAccountPage from './components/CreateAccountPage';
 import ProfilePage from './components/ProfilePage';
 import { ADMIN_PROFILES, MOCK_POSTS, MOCK_CHAT_HISTORY } from './constants';
 import type { AdminProfile, Post, ChatMessage, EventLogEntry, Notification } from './types';
-import * as api from './services/mockApi';
 
 const LoadingScreen: React.FC = () => (
     <div className="min-h-screen flex items-center justify-center bg-transparent">
         <div className="text-center">
             <h1 className="text-6xl font-bold text-cyan-400 tracking-wider font-orbitron animate-pulse">X-Tagram</h1>
-            <p className="text-lg mt-2 text-gray-400">Sincronizando com o servidor...</p>
+            <p className="text-lg mt-2 text-gray-400">Sincronizando com o vazio...</p>
         </div>
     </div>
 )
@@ -25,68 +25,21 @@ const App: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [authView, setAuthView] = useState<AuthView>('login');
   
-  const [profiles, setProfiles] = useState<AdminProfile[]>([]);
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [chatHistory, setChatHistory] = useState<{ [key: string]: ChatMessage[] }>({});
+  const [profiles, setProfiles] = useState<AdminProfile[]>(ADMIN_PROFILES);
+  const [posts, setPosts] = useState<Post[]>(MOCK_POSTS);
+  const [chatHistory, setChatHistory] = useState<{ [key: string]: ChatMessage[] }>(MOCK_CHAT_HISTORY);
   const [eventLog, setEventLog] = useState<EventLogEntry[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   
   const [location, setLocation] = useState(window.location.pathname);
 
-  // Efeito para buscar os dados iniciais do "servidor"
+  // Efeito para simular o carregamento, já que não temos mais um backend
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const initialData = await api.getInitialData();
-        setProfiles(initialData.profiles);
-        setPosts(initialData.posts);
-        setChatHistory(initialData.chatHistory);
-        setEventLog(initialData.eventLog);
-        setNotifications(initialData.notifications);
-      } catch (error) {
-        console.error("Falha ao buscar dados do servidor:", error);
-        // Fallback para constantes em caso de erro na API
-        setProfiles(ADMIN_PROFILES);
-        setPosts(MOCK_POSTS);
-        setChatHistory(MOCK_CHAT_HISTORY);
-      } finally {
+    const timer = setTimeout(() => {
         setLoading(false);
-      }
-    };
-
-    fetchData();
+    }, 500);
+    return () => clearTimeout(timer);
   }, []);
-  
-  // Setters que atualizam o estado local e o "servidor"
-  const handleSetProfiles = useCallback(async (updater: React.SetStateAction<AdminProfile[]>) => {
-    const newProfiles = typeof updater === 'function' ? updater(profiles) : updater;
-    setProfiles(newProfiles);
-    await api.updateProfiles(newProfiles);
-  }, [profiles]);
-
-  const handleSetPosts = useCallback(async (updater: React.SetStateAction<Post[]>) => {
-    const newPosts = typeof updater === 'function' ? updater(posts) : updater;
-    setPosts(newPosts);
-    await api.updatePosts(newPosts);
-  }, [posts]);
-
-  const handleSetChatHistory = useCallback(async (updater: React.SetStateAction<{ [key: string]: ChatMessage[] }>) => {
-    const newChatHistory = typeof updater === 'function' ? updater(chatHistory) : updater;
-    setChatHistory(newChatHistory);
-    await api.updateChatHistory(newChatHistory);
-  }, [chatHistory]);
-
-  const handleSetEventLog = useCallback(async (updater: React.SetStateAction<EventLogEntry[]>) => {
-      const newLog = typeof updater === 'function' ? updater(eventLog) : updater;
-      setEventLog(newLog);
-      await api.updateEventLog(newLog);
-  }, [eventLog]);
-
-  const handleSetNotifications = useCallback(async (updater: React.SetStateAction<Notification[]>) => {
-    const newNotifications = typeof updater === 'function' ? updater(notifications) : updater;
-    setNotifications(newNotifications);
-    await api.updateNotifications(newNotifications);
-  }, [notifications]);
 
   useEffect(() => {
     loggedInAdminRef.current = loggedInAdmin;
@@ -121,7 +74,7 @@ const App: React.FC = () => {
             action: readableAction,
         };
         
-        handleSetEventLog(prevLog => [...prevLog, newLogEntry]);
+        setEventLog(prevLog => [...prevLog, newLogEntry]);
     };
     
     const onPopState = () => setLocation(window.location.pathname);
@@ -132,7 +85,7 @@ const App: React.FC = () => {
         document.removeEventListener('click', handleGlobalClick, true);
         window.removeEventListener('popstate', onPopState);
     };
-  }, [handleSetEventLog]);
+  }, []);
 
   const handleLogin = useCallback((username: string, password: string): boolean => {
     const admin = profiles.find(
@@ -146,6 +99,7 @@ const App: React.FC = () => {
     return false;
   }, [profiles, navigate]);
 
+  // FIX: The onCreateAccount function must be async to match the expected prop type in CreateAccountPage, which requires a Promise.
   const handleCreateAccount = useCallback(async (username: string, email: string, password: string, avatar: string): Promise<string | null> => {
     if (profiles.some(p => p.userName.toLowerCase() === username.toLowerCase())) {
       return 'Este nome de usuário já foi reivindicado por outra alma.';
@@ -158,7 +112,7 @@ const App: React.FC = () => {
       avatar: avatar,
       isImmune: false,
     };
-    await handleSetProfiles(prevProfiles => [...prevProfiles, newAdmin]);
+    setProfiles(prevProfiles => [...prevProfiles, newAdmin]);
 
     const newNotification: Notification = {
         id: `notif-${Date.now()}`,
@@ -166,31 +120,32 @@ const App: React.FC = () => {
         timestamp: new Date().toLocaleString('pt-BR'),
         read: false,
     };
-    await handleSetNotifications(prev => [newNotification, ...prev]);
+    setNotifications(prev => [newNotification, ...prev]);
     
     return null; // Indica sucesso
-  }, [profiles, handleSetProfiles, handleSetNotifications]);
+  }, [profiles]);
   
+  // FIX: The onToggleImmunity function must be async to match the expected prop type in Dashboard, which requires a Promise.
   const handleToggleImmunity = useCallback(async (username: string) => {
-    await handleSetProfiles(prevProfiles =>
+    setProfiles(prevProfiles =>
       prevProfiles.map(p =>
         p.userName.toLowerCase() === username.toLowerCase() ? { ...p, isImmune: !p.isImmune } : p
       )
     );
-  }, [handleSetProfiles]);
+  }, []);
 
   const handleLogout = useCallback(() => {
     setLoggedInAdmin(null);
     navigate('/');
   }, [navigate]);
   
+  // FIX: The onResetDatabase function must be async to match the expected prop type in Dashboard, which requires a Promise.
   const handleResetDatabase = useCallback(async () => {
-    const resetData = await api.resetDatabase();
-    setProfiles(resetData.profiles);
-    setPosts(resetData.posts);
-    setChatHistory(resetData.chatHistory);
-    setNotifications(resetData.notifications);
-    setEventLog(resetData.eventLog);
+    setProfiles(ADMIN_PROFILES);
+    setPosts(MOCK_POSTS);
+    setChatHistory(MOCK_CHAT_HISTORY);
+    setNotifications([]);
+    setEventLog([]);
   }, []);
 
   const navigateToCreateAccount = () => setAuthView('createAccount');
@@ -242,14 +197,15 @@ const App: React.FC = () => {
         onLogout={handleLogout}
         profiles={profiles}
         onToggleImmunity={handleToggleImmunity}
-        setProfiles={handleSetProfiles}
+        // FIX: State setters passed to child components are expected to be async functions returning a Promise to simulate API calls.
+        setProfiles={async (updater) => setProfiles(updater)}
         posts={posts}
-        setPosts={handleSetPosts}
+        setPosts={async (updater) => setPosts(updater)}
         chatHistory={chatHistory}
-        setChatHistory={handleSetChatHistory}
+        setChatHistory={async (updater) => setChatHistory(updater)}
         eventLog={eventLog}
         notifications={notifications}
-        setNotifications={handleSetNotifications}
+        setNotifications={async (updater) => setNotifications(updater)}
         onResetDatabase={handleResetDatabase}
         onNavigate={navigate}
       />
