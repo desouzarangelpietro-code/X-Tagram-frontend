@@ -5,17 +5,23 @@ import { HeartIcon, CommentIcon } from './icons';
 
 interface PostProps {
   post: PostType;
+  onNavigate: (path: string) => void;
 }
 
-const Post: React.FC<PostProps> = ({ post }) => {
+const Post: React.FC<PostProps> = ({ post, onNavigate }) => {
   const [liked, setLiked] = useState(false);
   
   return (
     <div className="bg-gray-800/50 border border-gray-700 rounded-2xl overflow-hidden shadow-lg shadow-black/20">
-      <div className="p-5 flex items-center space-x-4">
+      <div 
+        className="p-5 flex items-center space-x-4 group cursor-pointer"
+        onClick={() => onNavigate(`/profile/${post.author}`)}
+        aria-label={`Ver perfil de ${post.author}`}
+        title={`Ver perfil de ${post.author}`}
+      >
         <img src={post.authorAvatar} alt={post.author} className="w-12 h-12 rounded-full" />
         <div>
-          <p className="font-bold text-white">{post.author}</p>
+          <p className="font-bold text-white group-hover:underline">{post.author}</p>
           <p className="text-xs text-gray-400">{post.timestamp}</p>
         </div>
       </div>
@@ -47,9 +53,19 @@ const Post: React.FC<PostProps> = ({ post }) => {
       <div className="border-t border-gray-700 p-5 space-y-4">
         {post.comments.map(comment => (
           <div key={comment.id} className="flex items-start space-x-3">
-            <img src={comment.authorAvatar} alt={comment.author} className="w-8 h-8 rounded-full" />
+            <img 
+              src={comment.authorAvatar} 
+              alt={comment.author} 
+              className="w-8 h-8 rounded-full cursor-pointer" 
+              onClick={(e) => { e.stopPropagation(); onNavigate(`/profile/${comment.author}`)}}
+            />
             <div className="bg-gray-700/50 rounded-lg p-2 px-3 text-sm">
-              <p className="font-bold text-white">{comment.author}</p>
+              <p 
+                className="font-bold text-white cursor-pointer hover:underline" 
+                onClick={(e) => { e.stopPropagation(); onNavigate(`/profile/${comment.author}`)}}
+              >
+                {comment.author}
+              </p>
               <p className="text-gray-300">{comment.text}</p>
             </div>
           </div>
