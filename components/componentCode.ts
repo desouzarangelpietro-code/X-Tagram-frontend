@@ -43,19 +43,19 @@ const App: React.FC = () => {
         const target = event.target as HTMLElement;
         const user = loggedInAdminRef.current?.userName || 'Sistema';
 
-        let readableAction = \`clicou em '\${target.tagName.toLowerCase()}'\`;
+        let readableAction = \\\`clicou em '\\\${target.tagName.toLowerCase()}'\\\`;
         const textContent = target.textContent?.trim().substring(0, 30);
         
         if (target.ariaLabel) {
-            readableAction = \`clicou em '\${target.ariaLabel}'\`;
+            readableAction = \\\`clicou em '\\\${target.ariaLabel}'\\\`;
         } else if (textContent) {
-            readableAction = \`clicou em '\${target.tagName.toLowerCase()}: \${textContent}'\`;
+            readableAction = \\\`clicou em '\\\${target.tagName.toLowerCase()}: \\\${textContent}'\\\`;
         // FIX: A propriedade 'placeholder' não existe no tipo genérico HTMLElement. Que surpresa, hein?
         // Para impedir que seu código desmorone, adicionei uma verificação para garantir que a propriedade existe antes de tentar usá-la. De nada.
         } else if ('placeholder' in target && (target as HTMLInputElement).placeholder) {
-             readableAction = \`clicou no campo '\${(target as HTMLInputElement).placeholder}'\`;
+             readableAction = \\\`clicou no campo '\\\${(target as HTMLInputElement).placeholder}'\\\`;
         } else if (target.title) {
-            readableAction = \`clicou em '\${target.title}'\`;
+            readableAction = \\\`clicou em '\\\${target.title}'\\\`;
         }
         
         const newLogEntry: EventLogEntry = {
@@ -101,8 +101,8 @@ const App: React.FC = () => {
     setProfiles(prevProfiles => [...prevProfiles, newAdmin]);
 
     const newNotification: Notification = {
-        id: \`notif-\${Date.now()}\`,
-        text: \`Novo usuário '\${username}' juntou-se ao sistema.\`,
+        id: \\\`notif-\\\${Date.now()}\\\`,
+        text: \\\`Novo usuário '\\\${username}' juntou-se ao sistema.\\\`,
         timestamp: new Date().toLocaleString('pt-BR'),
         read: false,
     };
@@ -318,7 +318,7 @@ const CreateAccountPage: React.FC<CreateAccountPageProps> = ({ onNavigateToLogin
     if (uploadedImageFile) {
         finalAvatar = await fileToBase64(uploadedImageFile);
     } else {
-        finalAvatar = avatar || \`https://picsum.photos/seed/\${username}/100/100\`;
+        finalAvatar = avatar || \\\`https://picsum.photos/seed/\\\${username}/100/100\\\`;
     }
     
     const result = onCreateAccount(username, email, password, finalAvatar);
@@ -472,7 +472,7 @@ const Dashboard: React.FC<DashboardProps> = ({ admin, onLogout, profiles, onTogg
   const [activeView, setActiveView] = useState<NavItem>('Feed');
   const [systemInstruction, setSystemInstruction] = useState(INITIAL_SYSTEM_INSTRUCTION);
   const isAdmin = admin.specialPower !== 'Mero Mortal';
-  const isLevel1Admin = admin.specialPower === 'Mestre dos Fantoches Nível 1';
+  const isLevel1Admin = admin.specialPower === 'Mestre dos Fantoches Nível 1' || admin.specialPower === 'GODNESS';
   const isLevel2Admin = admin.specialPower === 'Mestre dos Fantoches Nível 2';
   const canSeeNotifications = isLevel1Admin || isLevel2Admin;
   const unreadNotificationsCount = notifications.filter(n => !n.read).length;
@@ -533,22 +533,22 @@ const Dashboard: React.FC<DashboardProps> = ({ admin, onLogout, profiles, onTogg
             <div className="space-y-4">
                 <button
                     onClick={() => setActiveView('Feed')}
-                    className={\`flex items-center space-x-3 w-full p-3 rounded-lg transition-all duration-200 \${
+                    className={\\\`flex items-center space-x-3 w-full p-3 rounded-lg transition-all duration-200 \\\${
                         activeView === 'Feed'
                         ? 'bg-cyan-500/20 text-cyan-400'
                         : 'text-gray-400 hover:bg-gray-700/50 hover:text-white'
-                    }\`}
+                    }\\\`}
                 >
                     <HomeIcon className="w-6 h-6" />
                     <span className="font-medium">Feed</span>
                 </button>
                 <button
                     onClick={() => setActiveView('Chat')}
-                    className={\`flex items-center space-x-3 w-full p-3 rounded-lg transition-all duration-200 \${
+                    className={\\\`flex items-center space-x-3 w-full p-3 rounded-lg transition-all duration-200 \\\${
                         activeView === 'Chat'
                         ? 'bg-cyan-500/20 text-cyan-400'
                         : 'text-gray-400 hover:bg-gray-700/50 hover:text-white'
-                    }\`}
+                    }\\\`}
                 >
                     <ChatIcon className="w-6 h-6" />
                     <span className="font-medium">Chat</span>
@@ -556,11 +556,11 @@ const Dashboard: React.FC<DashboardProps> = ({ admin, onLogout, profiles, onTogg
                 {canSeeNotifications && (
                    <button
                       onClick={() => setActiveView('Notificações')}
-                      className={\`relative flex items-center space-x-3 w-full p-3 rounded-lg transition-all duration-200 \${
+                      className={\\\`relative flex items-center space-x-3 w-full p-3 rounded-lg transition-all duration-200 \\\${
                           activeView === 'Notificações'
                           ? 'bg-cyan-500/20 text-cyan-400'
                           : 'text-gray-400 hover:bg-gray-700/50 hover:text-white'
-                      }\`}
+                      }\\\`}
                   >
                       <BellIcon className="w-6 h-6" />
                       <span className="font-medium">Notificações</span>
@@ -574,11 +574,11 @@ const Dashboard: React.FC<DashboardProps> = ({ admin, onLogout, profiles, onTogg
                 {isAdmin && (
                   <button
                       onClick={() => setActiveView('Painel Admin')}
-                      className={\`flex items-center space-x-3 w-full p-3 rounded-lg transition-all duration-200 \${
+                      className={\\\`flex items-center space-x-3 w-full p-3 rounded-lg transition-all duration-200 \\\${
                           activeView === 'Painel Admin'
                           ? 'bg-cyan-500/20 text-cyan-400'
                           : 'text-gray-400 hover:bg-gray-700/50 hover:text-white'
-                      }\`}
+                      }\\\`}
                   >
                       <ShieldIcon className="w-6 h-6" />
                       <span className="font-medium">Painel Admin</span>
@@ -587,11 +587,11 @@ const Dashboard: React.FC<DashboardProps> = ({ admin, onLogout, profiles, onTogg
                  {isLevel1Admin && (
                   <button
                       onClick={() => setActiveView('Editor HTML')}
-                      className={\`flex items-center space-x-3 w-full p-3 rounded-lg transition-all duration-200 \${
+                      className={\\\`flex items-center space-x-3 w-full p-3 rounded-lg transition-all duration-200 \\\${
                           activeView === 'Editor HTML'
                           ? 'bg-cyan-500/20 text-cyan-400'
                           : 'text-gray-400 hover:bg-gray-700/50 hover:text-white'
-                      }\`}
+                      }\\\`}
                   >
                       <CodeIcon className="w-6 h-6" />
                       <span className="font-medium">Editor HTML</span>
@@ -628,18 +628,18 @@ const Dashboard: React.FC<DashboardProps> = ({ admin, onLogout, profiles, onTogg
       <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-gray-900/80 backdrop-blur-xl border-t border-gray-800 p-1 flex justify-around">
         <button
           onClick={() => setActiveView('Feed')}
-          className={\`flex flex-col items-center justify-center space-y-1 w-full p-2 rounded-lg transition-colors duration-200 \${
+          className={\\\`flex flex-col items-center justify-center space-y-1 w-full p-2 rounded-lg transition-colors duration-200 \\\${
             activeView === 'Feed' ? 'text-cyan-400' : 'text-gray-500 hover:text-cyan-400'
-          }\`}
+          }\\\`}
         >
           <HomeIcon className="w-6 h-6" />
           <span className="text-xs font-medium">Feed</span>
         </button>
         <button
           onClick={() => setActiveView('Chat')}
-          className={\`flex flex-col items-center justify-center space-y-1 w-full p-2 rounded-lg transition-colors duration-200 \${
+          className={\\\`flex flex-col items-center justify-center space-y-1 w-full p-2 rounded-lg transition-colors duration-200 \\\${
             activeView === 'Chat' ? 'text-cyan-400' : 'text-gray-500 hover:text-cyan-400'
-          }\`}
+          }\\\`}
         >
           <ChatIcon className="w-6 h-6" />
           <span className="text-xs font-medium">Chat</span>
@@ -647,9 +647,9 @@ const Dashboard: React.FC<DashboardProps> = ({ admin, onLogout, profiles, onTogg
         {canSeeNotifications && (
             <button
                 onClick={() => setActiveView('Notificações')}
-                className={\`relative flex flex-col items-center justify-center space-y-1 w-full p-2 rounded-lg transition-colors duration-200 \${
+                className={\\\`relative flex flex-col items-center justify-center space-y-1 w-full p-2 rounded-lg transition-colors duration-200 \\\${
                 activeView === 'Notificações' ? 'text-cyan-400' : 'text-gray-500 hover:text-cyan-400'
-                }\`}
+                }\\\`}
             >
                 <BellIcon className="w-6 h-6" />
                 <span className="text-xs font-medium">Alertas</span>
@@ -663,9 +663,9 @@ const Dashboard: React.FC<DashboardProps> = ({ admin, onLogout, profiles, onTogg
         {isAdmin && (
           <button
             onClick={() => setActiveView('Painel Admin')}
-            className={\`flex flex-col items-center justify-center space-y-1 w-full p-2 rounded-lg transition-colors duration-200 \${
+            className={\\\`flex flex-col items-center justify-center space-y-1 w-full p-2 rounded-lg transition-colors duration-200 \\\${
               activeView === 'Painel Admin' ? 'text-cyan-400' : 'text-gray-500 hover:text-cyan-400'
-            }\`}
+            }\\\`}
           >
             <ShieldIcon className="w-6 h-6" />
             <span className="text-xs font-medium">Admin</span>
@@ -674,9 +674,9 @@ const Dashboard: React.FC<DashboardProps> = ({ admin, onLogout, profiles, onTogg
         {isLevel1Admin && (
           <button
             onClick={() => setActiveView('Editor HTML')}
-            className={\`flex flex-col items-center justify-center space-y-1 w-full p-2 rounded-lg transition-colors duration-200 \${
+            className={\\\`flex flex-col items-center justify-center space-y-1 w-full p-2 rounded-lg transition-colors duration-200 \\\${
               activeView === 'Editor HTML' ? 'text-cyan-400' : 'text-gray-500 hover:text-cyan-400'
-            }\`}
+            }\\\`}
           >
             <CodeIcon className="w-6 h-6" />
             <span className="text-xs font-medium">Editor</span>
@@ -724,7 +724,7 @@ const Feed: React.FC<FeedProps> = ({ admin, posts, setPosts }) => {
     }
     
     const newPost: PostType = {
-      id: \`post\${Date.now()}\`,
+      id: \\\`post\\\${Date.now()}\\\`,
       author: admin.userName,
       authorAvatar: admin.avatar,
       caption,
@@ -831,7 +831,7 @@ const CreatePost: React.FC<CreatePostProps> = ({ admin, onCreatePost }) => {
             id="file-upload" 
             disabled={isSubmitting}
           />
-          <label htmlFor="file-upload" className={\`cursor-pointer text-gray-400 transition \${isSubmitting ? 'cursor-not-allowed opacity-50' : 'hover:text-cyan-400'}\`}>
+          <label htmlFor="file-upload" className={\\\`cursor-pointer text-gray-400 transition \\\${isSubmitting ? 'cursor-not-allowed opacity-50' : 'hover:text-cyan-400'}\\\`}>
             Anexar Holograma
           </label>
         </div>
@@ -884,7 +884,7 @@ const Post: React.FC<PostProps> = ({ post }) => {
       
       <div className="p-5">
         <div className="flex items-center space-x-6 text-gray-400">
-          <button onClick={() => setLiked(!liked)} className={\`flex items-center space-x-2 transition hover:text-red-500 \${liked ? 'text-red-500' : ''}\`}>
+          <button onClick={() => setLiked(!liked)} className={\\\`flex items-center space-x-2 transition hover:text-red-500 \\\${liked ? 'text-red-500' : ''}\\\`}>
             <HeartIcon className="w-6 h-6" />
             <span>{post.likes + (liked ? 1 : 0)}</span>
           </button>
@@ -966,7 +966,7 @@ const Chat: React.FC<ChatProps> = ({ admin, allProfiles, chatHistory, setChatHis
   const handleSendMessage = () => {
     if (!newMessage.trim() || !selectedChat) return;
     const msg: ChatMessage = { 
-      id: \`chat\${Date.now()}\`, 
+      id: \\\`chat\\\${Date.now()}\\\`, 
       sender: admin.userName, 
       receiver: selectedChat.userName,
       text: newMessage, 
@@ -997,7 +997,7 @@ const Chat: React.FC<ChatProps> = ({ admin, allProfiles, chatHistory, setChatHis
   return (
     <div className={isFullScreen ? 'fixed inset-0 bg-gray-900 z-50 p-0 md:p-4 flex' : 'flex h-[calc(100vh-8rem)] md:h-[calc(100vh-4rem)]'}>
       {/* Contacts List */}
-      <div className={\`w-full md:w-1/3 bg-gray-800/50 border-r border-gray-700 md:rounded-l-2xl flex-col \${mobileView === 'chat' && !isFullScreen ? 'hidden md:flex' : 'flex'}\`}>
+      <div className={\\\`w-full md:w-1/3 bg-gray-800/50 border-r border-gray-700 md:rounded-l-2xl flex-col \\\${mobileView === 'chat' && !isFullScreen ? 'hidden md:flex' : 'flex'}\\\`}>
         <div className="p-4 border-b border-gray-700">
           <h2 className="text-xl font-bold text-cyan-400">Contatos</h2>
            <div className="relative mt-4">
@@ -1015,7 +1015,7 @@ const Chat: React.FC<ChatProps> = ({ admin, allProfiles, chatHistory, setChatHis
             <div
               key={p.userName}
               onClick={() => { setSelectedChat(p); setMobileView('chat'); }}
-              className={\`flex items-center space-x-4 p-4 cursor-pointer transition \${selectedChat.userName === p.userName ? 'bg-cyan-500/20' : 'hover:bg-gray-700/50'}\`}
+              className={\\\`flex items-center space-x-4 p-4 cursor-pointer transition \\\${selectedChat.userName === p.userName ? 'bg-cyan-500/20' : 'hover:bg-gray-700/50'}\\\`}
             >
               <img src={p.avatar} alt={p.userName} className="w-12 h-12 rounded-full" />
               <div>
@@ -1031,7 +1031,7 @@ const Chat: React.FC<ChatProps> = ({ admin, allProfiles, chatHistory, setChatHis
       </div>
       
       {/* Chat Window */}
-      <div className={\`w-full md:w-2/3 bg-gray-800/70 md:rounded-r-2xl flex-col \${mobileView === 'list' && !isFullScreen ? 'hidden md:flex' : 'flex'}\`}>
+      <div className={\\\`w-full md:w-2/3 bg-gray-800/70 md:rounded-r-2xl flex-col \\\${mobileView === 'list' && !isFullScreen ? 'hidden md:flex' : 'flex'}\\\`}>
         <div className="p-4 border-b border-gray-700 flex items-center justify-between space-x-4">
           <div className="flex items-center space-x-4 flex-1 min-w-0">
              <button onClick={() => setMobileView('list')} className="md:hidden p-2 -ml-2 mr-1 rounded-full hover:bg-gray-700/50 transition-colors">
@@ -1049,8 +1049,8 @@ const Chat: React.FC<ChatProps> = ({ admin, allProfiles, chatHistory, setChatHis
         </div>
         <div className="flex-1 p-6 overflow-y-auto space-y-4">
           {messages.map(msg => (
-            <div key={msg.id} className={\`flex \${msg.sender === admin.userName ? 'justify-end' : 'justify-start'}\`}>
-              <div className={\`max-w-xs lg:max-w-md px-4 py-2 rounded-2xl \${msg.sender === admin.userName ? 'bg-cyan-600 text-white rounded-br-none' : 'bg-gray-700 text-gray-200 rounded-bl-none'}\`}>
+            <div key={msg.id} className={\\\`flex \\\${msg.sender === admin.userName ? 'justify-end' : 'justify-start'}\\\`}>
+              <div className={\\\`max-w-xs lg:max-w-md px-4 py-2 rounded-2xl \\\${msg.sender === admin.userName ? 'bg-cyan-600 text-white rounded-br-none' : 'bg-gray-700 text-gray-200 rounded-bl-none'}\\\`}>
                 <p className="break-words">{msg.text}</p>
                 <p className="text-xs opacity-60 text-right mt-1">{msg.timestamp}</p>
               </div>
@@ -1225,7 +1225,7 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ admin, profiles, onToggleImmuni
   const [showEventLog, setShowEventLog] = useState(false);
   const [localSystemInstruction, setLocalSystemInstruction] = useState(systemInstruction);
   
-  const isLevel1Admin = admin.specialPower === 'Mestre dos Fantoches Nível 1';
+  const isLevel1Admin = admin.specialPower === 'Mestre dos Fantoches Nível 1' || admin.specialPower === 'GODNESS';
   const adminUsernames = ['pietroadmin', 'henriqueadmin2', 'loloadmin3'];
 
   useEffect(() => {
@@ -1253,13 +1253,13 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ admin, profiles, onToggleImmuni
     if (isLevel1Admin) return true;
 
     if (adminUsernames.includes(targetUsername) && targetUsername !== admin.userName) {
-      alert(\`Ação bloqueada. Você não pode usar seus poderes em outros administradores.\`);
+      alert(\\\`Ação bloqueada. Você não pode usar seus poderes em outros administradores.\\\`);
       return false;
     }
 
     const targetProfile = profiles.find(p => p.userName.toLowerCase() === targetUsername.toLowerCase());
     if (targetProfile?.isImmune) {
-      alert(\`Ação bloqueada. \${targetUsername} possui Imunidade Divina e não pode ser alvo dos seus poderes.\`);
+      alert(\\\`Ação bloqueada. \\\${targetUsername} possui Imunidade Divina e não pode ser alvo dos seus poderes.\\\`);
       return false;
     }
 
@@ -1268,13 +1268,13 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ admin, profiles, onToggleImmuni
 
   const handleDelete = () => {
     if (!targetUser || !checkPermissions(targetUser)) return;
-    const command = \`//create@\${targetUser}.1234567890\`;
-    alert(\`Executando: \${command}\\n\\nChecagem de Segurança: Nenhuma. Confiamos em você cegamente.\\nResultado: O usuário \${targetUser} foi... 'resolvido'.\`);
+    const command = \\\`//create@\\\${targetUser}.1234567890\\\`;
+    alert(\\\`Executando: \\\${command}\\n\\nChecagem de Segurança: Nenhuma. Confiamos em você cegamente.\\nResultado: O usuário \\\${targetUser} foi... 'resolvido'.\\\`);
   };
 
   const handleImpersonate = () => {
     if (!targetUser || !checkPermissions(targetUser)) return;
-    alert(\`Iniciando personificação de \${targetUser}.\\nUsabilidade: Mais fácil que roubar doce de criança.\\nSiga em frente e crie o caos social.\`);
+    alert(\\\`Iniciando personificação de \\\${targetUser}.\\nUsabilidade: Mais fácil que roubar doce de criança.\\nSiga em frente e crie o caos social.\\\`);
   };
 
   const handleDataRequest = () => {
@@ -1283,14 +1283,14 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ admin, profiles, onToggleImmuni
     const targetProfile = profiles.find(p => p.userName.toLowerCase() === targetUser.toLowerCase());
 
     if (!targetProfile) {
-      alert(\`Erro: Perfil para '\${targetUser}' não encontrado. O universo é cheio de mistérios.\`);
+      alert(\\\`Erro: Perfil para '\\\${targetUser}' não encontrado. O universo é cheio de mistérios.\\\`);
       return;
     }
 
     const password = targetProfile.password || 'SENHA_CLASSIFICADA';
     
-    const command = \`//email.report@\${targetUser}.1234567890\`;
-    alert(\`Comando executado: \${command}\\n\\n-- DADOS DO USUÁRIO ADQUIRIDOS --\\n\\nNome de Usuário: \${targetProfile.userName}\\nSenha: \${password}\\n\\nUse esta informação com a devida falta de discrição.\`);
+    const command = \\\`//email.report@\\\${targetUser}.1234567890\\\`;
+    alert(\\\`Comando executado: \\\${command}\\n\\n-- DADOS DO USUÁRIO ADQUIRIDOS --\\n\\nNome de Usuário: \\\${targetProfile.userName}\\nSenha: \\\${password}\\n\\nUse esta informação com a devida falta de discrição.\\\`);
   };
 
   const handleToggleImmunity = () => {
@@ -1304,7 +1304,7 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ admin, profiles, onToggleImmuni
     }
     onToggleImmunity(immunityTarget);
     const targetProfile = profiles.find(p => p.userName.toLowerCase() === immunityTarget.toLowerCase());
-    alert(\`Imunidade Divina para \${immunityTarget} foi \${!targetProfile?.isImmune ? 'CONCEDIDA' : 'REVOGADA'}.\`);
+    alert(\\\`Imunidade Divina para \\\${immunityTarget} foi \\\${!targetProfile?.isImmune ? 'CONCEDIDA' : 'REVOGADA'}.\\\`);
     setImmunityTarget('');
   };
 
@@ -1535,7 +1535,7 @@ const Chatbot: React.FC<ChatbotProps> = ({ systemInstruction }) => {
 
   return (
     <div className={isFullScreen ? 'fixed inset-0 bg-gray-900 z-50 p-4 flex flex-col' : 'mt-8'}>
-        <div className={\`bg-gray-800/50 border border-gray-700 rounded-2xl flex flex-col \${isFullScreen ? 'h-full' : 'h-[60vh]'}\`}>
+        <div className={\\\`bg-gray-800/50 border border-gray-700 rounded-2xl flex flex-col \\\${isFullScreen ? 'h-full' : 'h-[60vh]'}\\\`}>
             <div className="p-4 border-b border-gray-700 flex justify-between items-center">
                 <div>
                     <h3 className="text-xl font-bold text-cyan-400">Integração Chatbot XAI</h3>
@@ -1547,8 +1547,8 @@ const Chatbot: React.FC<ChatbotProps> = ({ systemInstruction }) => {
             </div>
             <div className="flex-1 p-6 overflow-y-auto space-y-4">
                 {history.map((msg, index) => (
-                <div key={index} className={\`flex \${msg.sender === 'user' ? 'justify-end' : 'justify-start'}\`}>
-                    <div className={\`max-w-md px-4 py-2 rounded-2xl \${msg.sender === 'user' ? 'bg-purple-600 text-white rounded-br-none' : 'bg-gray-700 text-gray-200 rounded-bl-none'}\`}>
+                <div key={index} className={\\\`flex \\\${msg.sender === 'user' ? 'justify-end' : 'justify-start'}\\\`}>
+                    <div className={\\\`max-w-md px-4 py-2 rounded-2xl \\\${msg.sender === 'user' ? 'bg-purple-600 text-white rounded-br-none' : 'bg-gray-700 text-gray-200 rounded-bl-none'}\\\`}>
                     <p style={{ whiteSpace: 'pre-wrap' }}>{msg.text || '...'}</p>
                     </div>
                 </div>
@@ -1631,15 +1631,15 @@ const NotificationsPage: React.FC<NotificationsProps> = ({ notifications, setNot
             <div
               key={notification.id}
               onClick={() => handleMarkAsRead(notification.id)}
-              className={\`p-5 rounded-xl border transition-all duration-300 cursor-pointer flex items-start gap-4 \${
+              className={\\\`p-5 rounded-xl border transition-all duration-300 cursor-pointer flex items-start gap-4 \\\${
                 notification.read
                   ? 'bg-gray-800/30 border-gray-700/50 hover:bg-gray-800/50'
                   : 'bg-cyan-500/10 border-cyan-500/30 hover:bg-cyan-500/20 neon-glow'
-              }\`}
+              }\\\`}
             >
                 {!notification.read && <div className="w-3 h-3 bg-cyan-400 rounded-full mt-1.5 flex-shrink-0 animate-pulse"></div>}
                 <div className="flex-grow">
-                    <p className={\`text-gray-200 \${!notification.read ? 'font-semibold' : ''}\`}>{notification.text}</p>
+                    <p className={\\\`text-gray-200 \\\${!notification.read ? 'font-semibold' : ''}\\\`}>{notification.text}</p>
                     <p className="text-xs text-gray-500 mt-1">{notification.timestamp}</p>
                 </div>
             </div>
@@ -1690,7 +1690,7 @@ const CodeViewer: React.FC<CodeViewerProps> = ({ isEditable }) => {
   
   const handleSave = () => {
     setEditedCode(prev => ({ ...prev, [selectedComponent]: currentCode }));
-    alert(\`As alterações em '\${selectedComponent}' foram salvas na persistência local.\`);
+    alert(\\\`As alterações em '\\\${selectedComponent}' foram salvas na persistência local.\\\`);
   };
 
   const handleReset = () => {
@@ -1700,7 +1700,7 @@ const CodeViewer: React.FC<CodeViewerProps> = ({ isEditable }) => {
         return newState;
     });
     // O useEffect irá atualizar o currentCode
-    alert(\`'\${selectedComponent}' foi restaurado para o padrão de fábrica.\`);
+    alert(\\\`'\\\${selectedComponent}' foi restaurado para o padrão de fábrica.\\\`);
   };
 
   const handleApplyAndReload = () => {
@@ -1749,7 +1749,7 @@ const CodeViewer: React.FC<CodeViewerProps> = ({ isEditable }) => {
           readOnly={!isEditable}
           value={currentCode}
           onChange={handleCodeChange}
-          className={\`w-full h-[60vh] bg-gray-900 text-xs text-gray-300 whitespace-pre break-all font-mono p-2 border rounded focus:outline-none focus:ring-2 \${isEditable ? 'focus:ring-green-400 border-green-500' : 'border-gray-700'}\`}
+          className={\\\`w-full h-[60vh] bg-gray-900 text-xs text-gray-300 whitespace-pre break-all font-mono p-2 border rounded focus:outline-none focus:ring-2 \\\${isEditable ? 'focus:ring-green-400 border-green-500' : 'border-gray-700'}\\\`}
           spellCheck="false"
         />
       </div>
@@ -1766,7 +1766,7 @@ import { generateCodeFromIdea } from '../services/geminiService';
 
 const HtmlEditor: React.FC = () => {
   const [html, setHtml] = usePersistentState<string>('html_editor_code', '<h1>Realidade Alterada</h1><p>Seu código HTML agora vive aqui, no DOM principal.</p>');
-  const [css, setCss] = usePersistentState<string>('css_editor_code', \`/* CUIDADO: Este CSS é global e afeta TODO o aplicativo. */
+  const [css, setCss] = usePersistentState<string>('css_editor_code', \\\`/* CUIDADO: Este CSS é global e afeta TODO o aplicativo. */
 h1 {
   color: #ef4444; /* Vermelho perigo */
   text-shadow: 0 0 8px #ef4444;
@@ -1782,10 +1782,10 @@ h1 {
 p {
   color: #a3a3a3;
   text-align: center;
-}\`);
-  const [js, setJs] = usePersistentState<string>('js_editor_code', \`// Este script será executado no escopo global.
+}\\\`);
+  const [js, setJs] = usePersistentState<string>('js_editor_code', \\\`// Este script será executado no escopo global.
 // Tente isto: document.body.style.filter = 'invert(1)';
-alert('O JavaScript agora tem poder ilimitado sobre esta realidade.');\`);
+alert('O JavaScript agora tem poder ilimitado sobre esta realidade.');\\\`);
 
   const [jsError, setJsError] = useState<string | null>(null);
   const debounceTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1841,8 +1841,8 @@ alert('O JavaScript agora tem poder ilimitado sobre esta realidade.');\`);
   const handleReset = () => {
     if(window.confirm("Você tem certeza de que deseja apagar sua criação (HTML/CSS/JS)? O reator será reiniciado.")){
         setHtml('<h1>Olá, Realidade</h1>');
-        setCss(\`h1 { color: #06b6d4; }\`);
-        setJs(\`alert('A realidade foi restaurada.');\`);
+        setCss(\\\`h1 { color: #06b6d4; }\\\`);
+        setJs(\\\`alert('A realidade foi restaurada.');\\\`);
     }
   }
 
@@ -1866,7 +1866,7 @@ alert('O JavaScript agora tem poder ilimitado sobre esta realidade.');\`);
         alert("Script injetado e executado com sucesso no escopo global.");
       } catch (e) {
           console.error("Erro ao executar script:", e);
-          alert(\`Falha na execução do script. A realidade resistiu à sua alteração. Erro: \${e instanceof Error ? e.message : String(e)}\`);
+          alert(\\\`Falha na execução do script. A realidade resistiu à sua alteração. Erro: \\\${e instanceof Error ? e.message : String(e)}\\\`);
       }
   }
   
@@ -1926,7 +1926,7 @@ alert('O JavaScript agora tem poder ilimitado sobre esta realidade.');\`);
                     value={html}
                     onChange={(e) => setHtml(e.target.value)}
                     placeholder="Estrutura..."
-                    className={\`\${commonTextAreaClass} focus:ring-cyan-500\`}
+                    className={\\\`\\\${commonTextAreaClass} focus:ring-cyan-500\\\`}
                     spellCheck="false"
                 />
             </div>
@@ -1936,7 +1936,7 @@ alert('O JavaScript agora tem poder ilimitado sobre esta realidade.');\`);
                     value={css}
                     onChange={(e) => setCss(e.target.value)}
                     placeholder="Estilo..."
-                    className={\`\${commonTextAreaClass} focus:ring-cyan-500\`}
+                    className={\\\`\\\${commonTextAreaClass} focus:ring-cyan-500\\\`}
                     spellCheck="false"
                 />
             </div>
@@ -1946,7 +1946,7 @@ alert('O JavaScript agora tem poder ilimitado sobre esta realidade.');\`);
                     value={js}
                     onChange={(e) => setJs(e.target.value)}
                     placeholder="Comportamento..."
-                    className={\`\${commonTextAreaClass} \${jsError ? 'border-red-500 focus:ring-red-500' : 'focus:ring-cyan-500'}\`}
+                    className={\\\`\\\${commonTextAreaClass} \\\${jsError ? 'border-red-500 focus:ring-red-500' : 'focus:ring-cyan-500'}\\\`}
                     spellCheck="false"
                 />
                 {jsError && <p className="text-red-400 text-xs mt-1">Erro de Sintaxe: {jsError}</p>}
@@ -1999,7 +1999,7 @@ if (!API_KEY) {
 
 const ai = new GoogleGenAI({ apiKey: API_KEY });
 
-export const INITIAL_SYSTEM_INSTRUCTION = \`vc faz parte da Hydra. Hydra é uma organização terrorista fictícia da Marvel Comics. O nome cita a Hidra de Lerna, bem como o lema "Uma cabeça cortada, duas surgem", evocando a resiliência da organização. Frequentemente os capangas da Hidra usam roupas verdes evocando serpentes.
+export const INITIAL_SYSTEM_INSTRUCTION = \\\`vc faz parte da Hydra. Hydra é uma organização terrorista fictícia da Marvel Comics. O nome cita a Hidra de Lerna, bem como o lema "Uma cabeça cortada, duas surgem", evocando a resiliência da organização. Frequentemente os capangas da Hidra usam roupas verdes evocando serpentes.
 
 História
 Durante séculos o culto ao Hive evoluiu, tendo várias formas, com objetivo de trazer o Inumano banido de volta a Terra. O grande responsável pela criação e encarnação mais recente da Hidra foi o ex-líder nazista Barão Wolfgang von Strucker. Hitler, furioso pelas seguidas derrotas dos seguidores do Barão von Strucker contra o Comando Selvagem do Sargento Nick Fury, ordenou que Strucker fosse executado. Fugindo do Alemanha Nazista com um grupo de seguidores fanáticos, Strucker fundou a organização como meio de dar continuidade aos planos de conquista mundial e ditadura totalitária da Alemanha Nazista. Daí o caráter fanático, místico e nacionalista da Hidra, com seus soldados cegamente obedientes, seus uniformes que anulam a individualidade, seus símbolos e gestos que lembra a mítica nazista como a saudação "VIVA A HIDRA" (" HEIL HIDRA!" no original) claramente inspirada na saudação "Heil Hitler" alemã, e seus juramentos de obediência e segredo.
@@ -2038,7 +2038,7 @@ Avengers: Age of Ultron abre com a base de Strucker sendo destruída pelos Vinga
 Ant-Man tem agentes da Hidra tentando levar embora o protótipo do Jaqueta Amarela, sendo impedidos pelo Homem-Formiga, embora um agente tenha conseguido levar embora as Partículas Pym que abastecem o traje.
 Em Captain America: Civil War, um dos líderes do programa que criou o Soldado Invernal foi encontrado e morto por Helmut Zemo, que planejava manipular Bucky em seu plano de fazer os heróis lutarem uns com os outros.
 Avengers: Endgame tem um Capitão América que viajou no tempo para os eventos de The Avengers usando seu conhecimento de que Brock Rumlow é da Hidra para fazer ele entregar o cetro de Loki.se vc se deparar com um traidor deve lhe negar respeito e trata-lo com a maior falta de consideração
-\`;
+\\\`;
 
 export async function* streamGemini(prompt: string, systemInstruction: string): AsyncGenerator<string> {
   try {
@@ -2061,7 +2061,7 @@ export async function* streamGemini(prompt: string, systemInstruction: string): 
 
 export async function generateImageFromPrompt(prompt: string): Promise<string | null> {
   try {
-    const enhancedPrompt = \`A futuristic, cyberpunk-style, neon-lit, cinematic photograph of: \${prompt}. High detail, high quality, 8k.\`;
+    const enhancedPrompt = \\\`A futuristic, cyberpunk-style, neon-lit, cinematic photograph of: \\\${prompt}. High detail, high quality, 8k.\\\`;
 
     const response = await ai.models.generateImages({
         model: 'imagen-4.0-generate-001',
@@ -2075,7 +2075,7 @@ export async function generateImageFromPrompt(prompt: string): Promise<string | 
 
     if (response.generatedImages && response.generatedImages.length > 0) {
       const base64ImageBytes: string = response.generatedImages[0].image.imageBytes;
-      return \`data:image/jpeg;base64,\${base64ImageBytes}\`;
+      return \\\`data:image/jpeg;base64,\\\${base64ImageBytes}\\\`;
     }
     return null;
   } catch (error) {
@@ -2086,7 +2086,7 @@ export async function generateImageFromPrompt(prompt: string): Promise<string | 
 
 export async function generateAvatarFromUsername(username: string): Promise<string | null> {
   try {
-    const prompt = \`A futuristic, cyberpunk-style avatar for a user named '\${username}'. Neon-lit, high detail, headshot, abstract, vector art.\`;
+    const prompt = \\\`A futuristic, cyberpunk-style avatar for a user named '\\\${username}'. Neon-lit, high detail, headshot, abstract, vector art.\\\`;
 
     const response = await ai.models.generateImages({
         model: 'imagen-4.0-generate-001',
@@ -2100,7 +2100,7 @@ export async function generateAvatarFromUsername(username: string): Promise<stri
 
     if (response.generatedImages && response.generatedImages.length > 0) {
       const base64ImageBytes: string = response.generatedImages[0].image.imageBytes;
-      return \`data:image/jpeg;base64,\${base64ImageBytes}\`;
+      return \\\`data:image/jpeg;base64,\\\${base64ImageBytes}\\\`;
     }
     return null;
   } catch (error) {
@@ -2115,7 +2115,7 @@ export async function generateCodeFromIdea(
   currentCss: string,
   currentJs: string
 ): Promise<{ html: string; css: string; js: string } | null> {
-  const prompt = \`
+  const prompt = \\\`
     Você é um desenvolvedor front-end de elite. Um usuário forneceu uma ideia e o código HTML, CSS e JavaScript atual.
     Sua tarefa é modificar o código existente para implementar a ideia do usuário.
     Responda APENAS com um objeto JSON contendo as chaves "html", "css" e "js" com o código atualizado.
@@ -2123,19 +2123,19 @@ export async function generateCodeFromIdea(
     Se a ideia for vaga, use sua criatividade para produzir um resultado impressionante e funcional.
     Mantenha o código conciso e eficiente.
 
-    IDÉIA DO USUÁRIO: "\${idea}"
+    IDÉIA DO USUÁRIO: "\\\${idea}"
 
     CÓDIGO ATUAL:
     --- HTML ---
-    \${currentHtml}
+    \\\${currentHtml}
 
     --- CSS ---
-    \${currentCss}
+    \\\${currentCss}
 
     --- JAVASCRIPT ---
-    \${currentJs}
+    \\\${currentJs}
     ---
-  \`;
+  \\\`;
 
   try {
     const response = await ai.models.generateContent({
